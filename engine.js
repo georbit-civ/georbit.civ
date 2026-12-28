@@ -177,7 +177,6 @@ const NATO_COUNTRIES = new Set(['Albania','Belgium','Bulgaria','Canada','Croatia
 const $ = id => document.getElementById(id);
 let globe, countries = [], focusId = 'greenland', customFocus = null, tabId = 'total';
 let altitude = 1.55, idleTimer = null, currentArcs = [], zoomTimer = null;
-let waveSeeds = [], wavePaths = [], waveAnimStarted = false, lastWaveAt = 0;
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -283,14 +282,28 @@ function borderPaths(names, stroke){
     const g = f.geometry; if(!g) continue;
     const polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
     for(const poly of polys) for(const ring of poly){
-      if(ring.length > 2) paths.push({ coords:ring.map(([lng,lat]) => [lat,lng]), stroke });
+      if(ring.length > 2){
+        const step = Math.max(1, Math.ceil(ring.length / 500));
+        paths.push({ coords:ring.filter((_,i) => i % step === 0).map(([lng,lat]) => [lat,lng]), stroke });
+      }
     }
   }
   return paths;
 }
 function renderBorders(){
-  /* Gold focus / main-pressurer borders are polygon stroke colors.
-     The paths layer is reserved for directional wavefronts. */
+  /* Gold focus border + main pressurer emphasis as border line only.
+     Group actors (EU/NATO) never outline all member borders. */
+  const main = ACTORS[mainActor()];
+  const paths = borderPaths([scenario().country], 0.34);
+  if(main && main.country && main.country !== scenario().country)
+    paths.push(...borderPaths([main.country], 0.46));
+  globe.pathsData(paths)
+    .pathPoints(d => d.coords)
+    .pathPointLat(pt => pt[0]).pathPointLng(pt => pt[1]).pathPointAlt(0.02)
+    .pathColor(() => '#ffd700')
+    .pathStroke(d => d.stroke)
+    .pathDashLength(1).pathDashGap(0)
+    .pathTransitionDuration(0);
 }
 function renderPolygons(){
   globe.polygonsData(countries)
@@ -327,119 +340,6 @@ function arcAltitudeFor(a, sc, pct){
   const distDeg = 2 * Math.asin(Math.min(1, Math.sqrt(h))) / rad;
   return Math.min(0.20, 0.035 + distDeg / 420 + pct / 4000);
 }
-function hexToRgba(hex, alpha){
-  const c = hex.replace('#','');
-  const r = parseInt(c.substr(0,2),16), g = parseInt(c.substr(2,2),16), b = parseInt(c.substr(4,2),16);
-  return `rgba(${r},${g},${b},${alpha})`;
-}
-function slerpLatLng(aLat,aLng,bLat,bLng,t){
-  const rad = Math.PI/180;
-  const toVec = (lat,lng) => [
-    Math.cos(lat*rad)*Math.cos(lng*rad),
-    Math.cos(lat*rad)*Math.sin(lng*rad),
-    Math.sin(lat*rad)
-  ];
-  const A = toVec(aLat,aLng), B = toVec(bLat,bLng);
-  const dot = Math.max(-1, Math.min(1, A[0]*B[0]+A[1]*B[1]+A[2]*B[2]));
-  const omega = Math.acos(dot);
-  if(omega < 1e-6) return { lat:aLat, lng:aLng };
-  const so = Math.sin(omega);
-  const ka = Math.sin((1-t)*omega)/so, kb = Math.sin(t*omega)/so;
-  const x = ka*A[0]+kb*B[0], y = ka*A[1]+kb*B[1], z = ka*A[2]+kb*B[2];
-  return { lat:Math.asin(z)/rad, lng:Math.atan2(y,x)/rad };
-}
-/* Directional pressure waves (Bo, 28 Dec 2026): no epicenter rings and
-   no travelling balls/dots. Each wave is a short curved wavefront segment
-   perpendicular to the pressure direction, bowed toward the focus capital.
-   Fronts are static; only opacity gently pulses. Stronger
-   percentage = wider, more frequent wavefronts; main pressurer widest. */
-function destLatLng(lat,lng,bearingDeg,distDeg){
-  const rad=Math.PI/180, d=distDeg*rad, br=bearingDeg*rad;
-  const p1=lat*rad, l1=lng*rad;
-  const p2=Math.asin(Math.sin(p1)*Math.cos(d)+Math.cos(p1)*Math.sin(d)*Math.cos(br));
-  const l2=l1+Math.atan2(Math.sin(br)*Math.sin(d)*Math.cos(p1),Math.cos(d)-Math.sin(p1)*Math.sin(p2));
-  return {lat:p2/rad,lng:((l2/rad+540)%360)-180};
-}
-function bearingDeg(aLat,aLng,bLat,bLng){
-  const rad=Math.PI/180, p1=aLat*rad, p2=bLat*rad, dl=(bLng-aLng)*rad;
-  const y=Math.sin(dl)*Math.cos(p2);
-  const x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
-  return Math.atan2(y,x)/rad;
-}
-function wavefrontPath(seed,t,alphaScale,widthScale){
-  const center=slerpLatLng(seed.startLat,seed.startLng,seed.endLat,seed.endLng,t);
-  const dir=bearingDeg(center.lat,center.lng,seed.endLat,seed.endLng);
-  const fade=Math.sin(Math.PI*Math.min(1,Math.max(0.03,t)));
-  const zoomScale=Math.max(0.42,Math.min(1,altitude/1.35));
-  const halfWidth=seed.width*widthScale*zoomScale*(0.55+0.45*fade);
-  const bow=halfWidth*0.38;
-  const coords=[];
-  for(let i=0;i<=10;i++){
-    const u=i/10, side=(u*2-1)*halfWidth;
-    let pt=destLatLng(center.lat,center.lng,dir+(side>=0?90:-90),Math.abs(side));
-    /* bow the front toward the target: centre ahead, edges trailing */
-    pt=destLatLng(pt.lat,pt.lng,dir,bow*(1-Math.pow(u*2-1,2)));
-    coords.push([pt.lat,pt.lng]);
-  }
-  return {
-    coords,
-    alt:0.03+seed.altitude*Math.sin(Math.PI*t),
-    stroke:seed.stroke*zoomScale,
-    color:hexToRgba(seed.wave,(seed.main?0.95:0.75)*alphaScale*(0.18+0.82*fade))
-  };
-}
-function epicenterArc(seed,radiusDeg,alpha){
-  /* Arc of a circle centred on the pressuring capital, spanning only
-     toward the pressured country -- an epicenter, not a full circle. */
-  const dir=bearingDeg(seed.startLat,seed.startLng,seed.endLat,seed.endLng);
-  const span=seed.main?72:60;
-  const zoomScale=Math.max(0.42,Math.min(1,altitude/1.35));
-  const coords=[];
-  for(let i=0;i<=14;i++){
-    const off=-span/2+span*(i/14);
-    const pt=destLatLng(seed.startLat,seed.startLng,dir+off,radiusDeg*zoomScale);
-    coords.push([pt.lat,pt.lng]);
-  }
-  return {coords,alt:0.028,stroke:seed.stroke*zoomScale,
-    color:hexToRgba(seed.wave,alpha)};
-}
-function updateWaves(now){
-  if(!globe) return;
-  if(now-lastWaveAt<50) return;
-  lastWaveAt=now;
-  if(globe.pointsData) globe.pointsData([]); /* no balls/dots */
-  if(globe.ringsData) globe.ringsData([]); /* no full epicenter circles */
-  /* Static epicenter at the pressuring capital (Bo): wavefront arcs
-     spread only in the direction of the pressured country, wider and
-     stronger with percentage, opacity gently pulsing. No travelling. */
-  wavePaths=[];
-  for(const seed of waveSeeds){
-    const dist=Math.acos(Math.max(-1,Math.min(1,
-      Math.sin(seed.startLat*Math.PI/180)*Math.sin(seed.endLat*Math.PI/180)+
-      Math.cos(seed.startLat*Math.PI/180)*Math.cos(seed.endLat*Math.PI/180)*
-      Math.cos((seed.endLng-seed.startLng)*Math.PI/180))))*180/Math.PI;
-    const maxR=Math.min(dist*0.72, 3.2+Math.sqrt(seed.pct)*1.45)*(seed.main?1.15:1);
-    const fracs=seed.main?[0.28,0.52,0.76,1]:[0.36,0.68,1];
-    fracs.forEach((f,i)=>{
-      const pulse=0.74+0.26*Math.sin(now/900+seed.phase*6+i*0.9);
-      const alpha=(seed.main?0.92:0.72)*pulse*(1.05-f*0.55);
-      wavePaths.push(epicenterArc(seed,maxR*f,alpha));
-    });
-  }
-  globe.pathsData(wavePaths)
-    .pathPoints(d=>d.coords)
-    .pathPointLat(p=>p[0]).pathPointLng(p=>p[1]).pathPointAlt(d=>d.alt)
-    .pathColor(d=>d.color)
-    .pathStroke(d=>d.stroke)
-    .pathDashLength(1).pathDashGap(0)
-    .pathTransitionDuration(0);
-}
-function startWaveAnimation(){
-  if(waveAnimStarted) return;
-  waveAnimStarted = true;
-  const tick = now => { updateWaves(now); requestAnimationFrame(tick); };
-  requestAnimationFrame(tick);
-}
 function renderArcs(){
   const sc = scenario(), vals = sortedValues(), main = mainActor();
   currentArcs = vals.map(([id,pct]) => {
@@ -458,24 +358,29 @@ function renderArcs(){
     .arcDashLength(0.16).arcDashGap(0.10)
     .arcDashAnimateTime(d => d.main ? 950 : Math.max(1400, 2600 - d.pct*22));
 
-  if(globe.ringsData) globe.ringsData([]); /* no epicenter circles */
-  waveSeeds = vals.map(([id,pct], idx) => {
-    const a = ACTORS[id], isMain = id===main;
+  /* Red epicenter rings expanding from the pressuring capital, Civ VI
+     style -- the version Bo saw and liked. Bigger percentage = wider,
+     faster rings; main pressurer widest. Dashed flag-color arcs above
+     carry the direction to the focus country. */
+  if(globe.pointsData) globe.pointsData([]);
+  const rings = vals.map(([id,pct]) => {
+    const a = ACTORS[id], isMain = id === main;
+    const maxRadius = Math.min(24, (5 + Math.sqrt(pct) * 2.1) * (isMain ? 1.12 : 1));
+    const repeatPeriod = isMain ? 1600 : Math.max(1500, 2300 - pct * 9);
     return {
-      startLat:a.capital[0], startLng:a.capital[1],
-      endLat:sc.capital[0], endLng:sc.capital[1],
-      altitude:arcAltitudeFor(a, sc, pct),
-      wave:a.wave || a.colors[a.colors.length-1],
-      pct, main:isMain,
-      count:isMain ? 5 : (pct >= 20 ? 3 : 2),
-      speed:(isMain ? 0.30 : 0.18) + pct/520,
-      width:Math.min(3.6, 1.15 + Math.sqrt(pct)*0.30) * (isMain ? 1.25 : 1),
-      stroke:Math.min(1.15, 0.42 + Math.sqrt(pct)*0.075) * (isMain ? 1.2 : 1),
-      phase:idx * 0.23
+      lat:a.capital[0], lng:a.capital[1], pct, main:isMain,
+      maxRadius, repeatPeriod,
+      propagationSpeed:maxRadius / (repeatPeriod / 1000)
     };
   });
-  startWaveAnimation();
-  updateWaves(performance.now());
+  globe.ringsData(rings)
+    .ringLat(d => d.lat).ringLng(d => d.lng)
+    .ringAltitude(0.018)
+    .ringColor(d => t => `rgba(255,38,38,${((d.main ? 0.92 : 0.66) * (1 - t)).toFixed(3)})`)
+    .ringMaxRadius(d => d.maxRadius)
+    .ringPropagationSpeed(d => d.propagationSpeed)
+    .ringRepeatPeriod(d => d.repeatPeriod)
+    .ringResolution(64);
 }
 
 function renderBadges(){
