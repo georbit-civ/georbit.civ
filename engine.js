@@ -10,14 +10,14 @@ const NATO_FLAG = 'data:image/svg+xml,' + encodeURIComponent(
   '<path d="M40 5 L44 23 L62 27 L44 31 L40 49 L36 31 L18 27 L36 23 Z" fill="#fff"/></svg>');
 
 const ACTORS = {
-  USA:     { name:'USA',     capital:[38.90,-77.04], flag:'https://flagcdn.com/w80/us.png', colors:['#3c3b6e','#ffffff','#b22234'], country:'United States of America' },
-  Denmark: { name:'Denmark', capital:[55.68,12.57],  flag:'https://flagcdn.com/w80/dk.png', colors:['#c8102e','#ffffff','#c8102e'], country:'Denmark' },
-  EU:      { name:'EU',      capital:[50.85,4.35],   flag:'https://flagcdn.com/w80/eu.png', colors:['#003399','#ffcc00','#003399'], country:null, group:'eu' },
-  'EU/NATO':{ name:'EU/NATO',capital:[50.85,4.35],   flag:'https://flagcdn.com/w80/eu.png', colors:['#003399','#ffcc00','#ffffff'], country:null, group:'eunato' },
-  NATO:    { name:'NATO',    capital:[50.88,4.42],   flag:NATO_FLAG, colors:['#002147','#ffffff','#002147'], country:null, group:'nato' },
-  China:   { name:'China',   capital:[39.90,116.40], flag:'https://flagcdn.com/w80/cn.png', colors:['#de2910','#ffde00','#de2910'], country:'China' },
-  Russia:  { name:'Russia',  capital:[55.76,37.62],  flag:'https://flagcdn.com/w80/ru.png', colors:['#ffffff','#0039a6','#d52b1e'], country:'Russia' },
-  'EU/Mexico':{ name:'EU/Mexico', capital:[19.43,-99.13], flag:'https://flagcdn.com/w80/mx.png', colors:['#006847','#ffffff','#ce1126'], country:'Mexico' }
+  USA:     { name:'USA',     capital:[38.90,-77.04], flag:'https://flagcdn.com/w80/us.png', colors:['#3c3b6e','#ffffff','#b22234'], country:'United States of America', wave:'#ff4d4d' },
+  Denmark: { name:'Denmark', capital:[55.68,12.57],  flag:'https://flagcdn.com/w80/dk.png', colors:['#c8102e','#ffffff','#c8102e'], country:'Denmark', wave:'#ff3355' },
+  EU:      { name:'EU',      capital:[50.85,4.35],   flag:'https://flagcdn.com/w80/eu.png', colors:['#003399','#ffcc00','#003399'], country:null, group:'eu', wave:'#ffcc00' },
+  'EU/NATO':{ name:'EU/NATO',capital:[50.85,4.35],   flag:'https://flagcdn.com/w80/eu.png', colors:['#003399','#ffcc00','#ffffff'], country:null, group:'eunato', wave:'#ffcc00' },
+  NATO:    { name:'NATO',    capital:[50.88,4.42],   flag:NATO_FLAG, colors:['#002147','#ffffff','#002147'], country:null, group:'nato', wave:'#7fd4ff' },
+  China:   { name:'China',   capital:[39.90,116.40], flag:'https://flagcdn.com/w80/cn.png', colors:['#de2910','#ffde00','#de2910'], country:'China', wave:'#ffde00' },
+  Russia:  { name:'Russia',  capital:[55.76,37.62],  flag:'https://flagcdn.com/w80/ru.png', colors:['#ffffff','#0039a6','#d52b1e'], country:'Russia', wave:'#ff4d4d' },
+  'EU/Mexico':{ name:'EU/Mexico', capital:[19.43,-99.13], flag:'https://flagcdn.com/w80/mx.png', colors:['#006847','#ffffff','#ce1126'], country:'Mexico', wave:'#2ee66b' }
 };
 
 const TABS = [
@@ -63,6 +63,7 @@ const NATO_COUNTRIES = new Set(['Albania','Belgium','Bulgaria','Canada','Croatia
 const $ = id => document.getElementById(id);
 let globe, countries = [], focusId = 'greenland', customFocus = null, tabId = 'total';
 let altitude = 1.55, idleTimer = null, currentArcs = [], zoomTimer = null;
+let waveSeeds = [], wavePoints = [], waveAnimStarted = false;
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -224,6 +225,71 @@ function arcAltitudeFor(a, sc, pct){
   const distDeg = 2 * Math.asin(Math.min(1, Math.sqrt(h))) / rad;
   return Math.min(0.20, 0.035 + distDeg / 420 + pct / 4000);
 }
+function hexToRgba(hex, alpha){
+  const c = hex.replace('#','');
+  const r = parseInt(c.substr(0,2),16), g = parseInt(c.substr(2,2),16), b = parseInt(c.substr(4,2),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+function slerpLatLng(aLat,aLng,bLat,bLng,t){
+  const rad = Math.PI/180;
+  const toVec = (lat,lng) => [
+    Math.cos(lat*rad)*Math.cos(lng*rad),
+    Math.cos(lat*rad)*Math.sin(lng*rad),
+    Math.sin(lat*rad)
+  ];
+  const A = toVec(aLat,aLng), B = toVec(bLat,bLng);
+  const dot = Math.max(-1, Math.min(1, A[0]*B[0]+A[1]*B[1]+A[2]*B[2]));
+  const omega = Math.acos(dot);
+  if(omega < 1e-6) return { lat:aLat, lng:aLng };
+  const so = Math.sin(omega);
+  const ka = Math.sin((1-t)*omega)/so, kb = Math.sin(t*omega)/so;
+  const x = ka*A[0]+kb*B[0], y = ka*A[1]+kb*B[1], z = ka*A[2]+kb*B[2];
+  return { lat:Math.asin(z)/rad, lng:Math.atan2(y,x)/rad };
+}
+/* Directional pressure waves (Bo, 28 Dec 2026): no red epicenter rings
+   around the pressuring country. Wavefronts travel only toward the
+   country being pressured, along the arc from capital to capital.
+   Stronger percentage = more, larger and faster waves; main pressurer
+   is the most visible. */
+function updateWaves(now){
+  if(!globe || !waveSeeds.length){ wavePoints = []; return; }
+  const zoomScale = Math.max(0.32, Math.min(1, altitude / 1.35));
+  wavePoints = [];
+  for(const seed of waveSeeds){
+    for(let i=0;i<seed.count;i++){
+      const t = ((now/1000) * seed.speed + i/seed.count + seed.phase) % 1;
+      const pos = slerpLatLng(seed.startLat, seed.startLng, seed.endLat, seed.endLng, t);
+      const fade = Math.sin(Math.PI * Math.min(1, Math.max(0.04, t)));
+      wavePoints.push({
+        lat:pos.lat, lng:pos.lng,
+        alt:0.022 + seed.altitude * Math.sin(Math.PI*t),
+        radius:seed.radius * zoomScale * (0.55 + 0.45*fade),
+        color:hexToRgba(seed.wave, (seed.main ? 0.95 : 0.72) * (0.25 + 0.75*fade))
+      });
+      /* short trailing echo behind each wavefront, still moving toward target */
+      const tt = t - 0.045;
+      if(tt > 0){
+        const tp = slerpLatLng(seed.startLat, seed.startLng, seed.endLat, seed.endLng, tt);
+        wavePoints.push({
+          lat:tp.lat, lng:tp.lng,
+          alt:0.022 + seed.altitude * Math.sin(Math.PI*tt),
+          radius:seed.radius * 0.62 * zoomScale,
+          color:hexToRgba(seed.wave, (seed.main ? 0.42 : 0.28) * fade)
+        });
+      }
+    }
+  }
+  globe.pointsData(wavePoints)
+    .pointLat(d => d.lat).pointLng(d => d.lng).pointAltitude(d => d.alt)
+    .pointRadius(d => d.radius).pointColor(d => d.color)
+    .pointResolution(10);
+}
+function startWaveAnimation(){
+  if(waveAnimStarted) return;
+  waveAnimStarted = true;
+  const tick = now => { updateWaves(now); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
 function renderArcs(){
   const sc = scenario(), vals = sortedValues(), main = mainActor();
   currentArcs = vals.map(([id,pct]) => {
@@ -239,29 +305,26 @@ function renderArcs(){
     .arcColor(d => d.color)
     .arcStroke(arcStrokeWidth)
     .arcAltitude(d => d.altitude)
-    .arcDashLength(0.55).arcDashGap(0.28)
-    .arcDashAnimateTime(d => d.main ? 1400 : 2200);
+    .arcDashLength(0.16).arcDashGap(0.10)
+    .arcDashAnimateTime(d => d.main ? 950 : Math.max(1400, 2600 - d.pct*22));
 
-  /* Civilization VI religion-pressure feel: pressure visibly radiates in
-     expanding waves from each pressuring country toward the gold focus.
-     Bigger percentage = wider, faster waves in the pressurer's flag color. */
-  const rings = vals.map(([id,pct]) => ({
-    lat:ACTORS[id].capital[0], lng:ACTORS[id].capital[1], pct,
-    color:ACTORS[id].colors[ACTORS[id].colors.length - 1],
-    main:id===main
-  }));
-  if(globe.ringsData){
-    globe.ringsData(rings)
-      .ringLat(d => d.lat).ringLng(d => d.lng).ringAltitude(0.018)
-      .ringColor(d => t => {
-        const c = d.color.replace('#','');
-        const r = parseInt(c.substr(0,2),16), g = parseInt(c.substr(2,2),16), b = parseInt(c.substr(4,2),16);
-        return `rgba(${r},${g},${b},${(1-t) * (d.main ? 0.85 : 0.55)})`;
-      })
-      .ringMaxRadius(d => 3 + d.pct / 4)
-      .ringPropagationSpeed(d => 1.2 + d.pct / 18)
-      .ringRepeatPeriod(d => d.main ? 900 : 1400);
-  }
+  if(globe.ringsData) globe.ringsData([]); /* no epicenter circles */
+  waveSeeds = vals.map(([id,pct], idx) => {
+    const a = ACTORS[id], isMain = id===main;
+    return {
+      startLat:a.capital[0], startLng:a.capital[1],
+      endLat:sc.capital[0], endLng:sc.capital[1],
+      altitude:arcAltitudeFor(a, sc, pct),
+      wave:a.wave || a.colors[a.colors.length-1],
+      main:isMain,
+      count:isMain ? 6 : (pct >= 20 ? 4 : 3),
+      speed:(isMain ? 0.34 : 0.20) + pct/420,
+      radius:Math.min(0.50, 0.20 + Math.sqrt(pct)/34) * (isMain ? 1.18 : 1),
+      phase:idx * 0.23
+    };
+  });
+  startWaveAnimation();
+  updateWaves(performance.now());
 }
 
 function renderBadges(){
