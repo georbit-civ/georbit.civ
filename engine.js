@@ -124,11 +124,22 @@ function capMaterial(kind){
   }catch(e){ return null; }
 }
 
+/* Contextual flag fills (Bo, 28 Dec 2026): group colors appear only when
+   they are the center of attention. Viewing a non-EU/NATO country means no
+   blue EU/NATO and no red Greenland/Denmark. EU blue only when viewing an
+   EU country (or Greenland/Denmark context); NATO fill only on the Military
+   tab when the focus/context is NATO; Danish red only for Greenland/Denmark
+   focus/context. Focus country itself stays gold. */
 function fillKind(name){
   if(name === scenario().country) return null; /* focus gold overrides flag fill */
-  if(name === 'Greenland' || name === 'Denmark') return 'denmark';
-  if(tabId === 'military' && NATO_COUNTRIES.has(name)) return 'nato';
-  if(EU_COUNTRIES.has(name)) return 'eu';
+  const focus = scenario().country;
+  const danishContext = focus === 'Greenland' || focus === 'Denmark';
+  const euContext = danishContext || EU_COUNTRIES.has(focus);
+  const natoContext = danishContext || NATO_COUNTRIES.has(focus);
+  if(danishContext && (name === 'Greenland' || name === 'Denmark')) return 'denmark';
+  if(tabId === 'military' && natoContext && NATO_COUNTRIES.has(name)) return 'nato';
+  if(tabId !== 'military' && euContext && EU_COUNTRIES.has(name)) return 'eu';
+  if(tabId === 'military' && euContext && !natoContext && EU_COUNTRIES.has(name)) return 'eu';
   return null;
 }
 function capColor(f){
@@ -316,10 +327,49 @@ function setCustomFocus(name, center){
   globe.pointOfView(customFocus.view, 0);
 }
 
+
+/* Clean glass menu: live scenarios first, then every country searchable.
+   Choosing a country marks it gold focus; only Greenland/Cuba have a
+   confirmed pressure scenario, others show the plain following message. */
+function closeMenu(){ $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded','false'); }
+function toggleMenu(){
+  const m = $('menu'); m.hidden = !m.hidden;
+  $('menuBtn').setAttribute('aria-expanded', String(!m.hidden));
+  if(!m.hidden) $('menuSearch').focus();
+  wakeUI();
+}
+function renderMenu(filter = ''){
+  const q = filter.trim().toLowerCase();
+  $('menuScenarios').innerHTML = Object.entries(SCENARIOS)
+    .filter(([,sc]) => !q || sc.name.toLowerCase().includes(q))
+    .map(([id,sc]) => `<button class="menuItem" data-menu-focus="${id}"><span>${id==='greenland'?'🇬🇱':'🇨🇺'}</span>${sc.name}<small>live</small></button>`).join('');
+  const list = countries
+    .map(f => ({ name:countryName(f), code:iso2(f) }))
+    .filter(c => c.name && (!q || c.name.toLowerCase().includes(q)))
+    .sort((a,b) => a.name.localeCompare(b.name));
+  $('menuList').innerHTML = list.length ? list.map(c =>
+    `<button class="menuItem" data-menu-country="${c.name.replace(/"/g,'&quot;')}">${c.code?`<img src="https://flagcdn.com/w40/${c.code}.png" alt="">`:'<span class="noFlag">🏳️</span>'}${c.name}</button>`).join('')
+    : '<div class="menuItem">No country found.</div>';
+  $('menuScenarios').querySelectorAll('[data-menu-focus]').forEach(b =>
+    b.onclick = () => { setFocus(b.dataset.menuFocus); closeMenu(); wakeUI(); });
+  $('menuList').querySelectorAll('[data-menu-country]').forEach(b =>
+    b.onclick = () => {
+      const name = b.dataset.menuCountry;
+      const hit = Object.entries(SCENARIOS).find(([,sc]) => sc.country === name);
+      if(hit) setFocus(hit[0]);
+      else {
+        const f = countries.find(x => countryName(x) === name);
+        const c = f && centerOf(f);
+        if(c) setCustomFocus(name, c);
+      }
+      closeMenu(); wakeUI();
+    });
+}
+
 function wakeUI(){
   document.body.classList.remove('ui-hidden');
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => document.body.classList.add('ui-hidden'), 6000);
+  idleTimer = setTimeout(() => { if(!$('menu').hidden) wakeUI(); else document.body.classList.add('ui-hidden'); }, 6000);
 }
 
 async function init(){
@@ -356,6 +406,10 @@ async function init(){
     .filter(f => countryName(f) !== 'Antarctica');
 
   renderTabs();
+  renderMenu();
+  $('menuBtn').onclick = e => { e.stopPropagation(); toggleMenu(); };
+  $('menuClose').onclick = () => { closeMenu(); wakeUI(); };
+  $('menuSearch').addEventListener('input', e => { renderMenu(e.target.value); wakeUI(); });
   setFocus('greenland');
   wakeUI();
   ['mousemove','touchstart','click'].forEach(ev =>

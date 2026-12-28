@@ -15,9 +15,18 @@
   <div class="focusSwitch" role="group" aria-label="Choose country">
     <button data-focus="greenland" class="active">🇬🇱 Greenland</button>
     <button data-focus="cuba">🇨🇺 Cuba</button>
+    <button id="menuBtn" type="button" aria-expanded="false">☰ Countries</button>
     <button id="hideBtn" type="button">Hide UI</button>
   </div>
 </header>
+<aside id="menu" class="glass ui" hidden aria-label="Choose a country">
+  <div class="menuHead"><strong>Who is pressuring…?</strong><button id="menuClose" type="button" aria-label="Close menu">✕</button></div>
+  <input id="menuSearch" type="search" placeholder="Search country…" autocomplete="off">
+  <div class="menuSection">Live scenarios</div>
+  <div id="menuScenarios"></div>
+  <div class="menuSection">All countries</div>
+  <div id="menuList"></div>
+</aside>
 <nav id="tabs" class="glass ui" aria-label="Pressure type"></nav>
 <div id="hint" class="glass ui">Click any country and see who is pressuring it.</div>
 <footer id="hudBottom" class="glass ui">
