@@ -388,22 +388,42 @@ function wavefrontPath(seed,t,alphaScale,widthScale){
     color:hexToRgba(seed.wave,(seed.main?0.95:0.75)*alphaScale*(0.18+0.82*fade))
   };
 }
+function epicenterArc(seed,radiusDeg,alpha){
+  /* Arc of a circle centred on the pressuring capital, spanning only
+     toward the pressured country -- an epicenter, not a full circle. */
+  const dir=bearingDeg(seed.startLat,seed.startLng,seed.endLat,seed.endLng);
+  const span=seed.main?72:60;
+  const zoomScale=Math.max(0.42,Math.min(1,altitude/1.35));
+  const coords=[];
+  for(let i=0;i<=14;i++){
+    const off=-span/2+span*(i/14);
+    const pt=destLatLng(seed.startLat,seed.startLng,dir+off,radiusDeg*zoomScale);
+    coords.push([pt.lat,pt.lng]);
+  }
+  return {coords,alt:0.028,stroke:seed.stroke*zoomScale,
+    color:hexToRgba(seed.wave,alpha)};
+}
 function updateWaves(now){
   if(!globe) return;
   if(now-lastWaveAt<50) return;
   lastWaveAt=now;
   if(globe.pointsData) globe.pointsData([]); /* no balls/dots */
-  if(globe.ringsData) globe.ringsData([]); /* no epicenter rings */
-  /* Static directional wavefronts (Bo correction): fronts do not travel.
-     They sit between pressuring and pressured capital, bowed toward the
-     pressured country, wider closer to it, opacity gently pulsing only. */
+  if(globe.ringsData) globe.ringsData([]); /* no full epicenter circles */
+  /* Static epicenter at the pressuring capital (Bo): wavefront arcs
+     spread only in the direction of the pressured country, wider and
+     stronger with percentage, opacity gently pulsing. No travelling. */
   wavePaths=[];
   for(const seed of waveSeeds){
-    const positions = seed.count>=5 ? [0.18,0.38,0.58,0.78]
-      : seed.count>=3 ? [0.25,0.50,0.75] : [0.35,0.65];
-    positions.forEach((t,i)=>{
-      const pulse=0.72+0.28*Math.sin(now/900 + seed.phase*6 + i*0.9);
-      wavePaths.push(wavefrontPath(seed,t,pulse,0.62+0.55*t));
+    const dist=Math.acos(Math.max(-1,Math.min(1,
+      Math.sin(seed.startLat*Math.PI/180)*Math.sin(seed.endLat*Math.PI/180)+
+      Math.cos(seed.startLat*Math.PI/180)*Math.cos(seed.endLat*Math.PI/180)*
+      Math.cos((seed.endLng-seed.startLng)*Math.PI/180))))*180/Math.PI;
+    const maxR=Math.min(dist*0.72, 3.2+Math.sqrt(seed.pct)*1.45)*(seed.main?1.15:1);
+    const fracs=seed.main?[0.28,0.52,0.76,1]:[0.36,0.68,1];
+    fracs.forEach((f,i)=>{
+      const pulse=0.74+0.26*Math.sin(now/900+seed.phase*6+i*0.9);
+      const alpha=(seed.main?0.92:0.72)*pulse*(1.05-f*0.55);
+      wavePaths.push(epicenterArc(seed,maxR*f,alpha));
     });
   }
   globe.pathsData(wavePaths)
@@ -446,7 +466,7 @@ function renderArcs(){
       endLat:sc.capital[0], endLng:sc.capital[1],
       altitude:arcAltitudeFor(a, sc, pct),
       wave:a.wave || a.colors[a.colors.length-1],
-      main:isMain,
+      pct, main:isMain,
       count:isMain ? 5 : (pct >= 20 ? 3 : 2),
       speed:(isMain ? 0.30 : 0.18) + pct/520,
       width:Math.min(3.6, 1.15 + Math.sqrt(pct)*0.30) * (isMain ? 1.25 : 1),
