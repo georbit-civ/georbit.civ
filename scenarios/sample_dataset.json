@@ -1,0 +1,37 @@
+{
+  "id": "sample",
+  "title": "GEORBIT // ORBITAL INFLUENCE SCANNER",
+  "description": "Orbital Alien Observer scan: Arctic & Greenland faction shifts.",
+  "categories": [
+    {"id":"USA","name":"USA","color":"#00f0ff"},
+    {"id":"EU-Denmark","name":"EU-Denmark","color":"#ffd700"},
+    {"id":"China","name":"China","color":"#ff3b5c"}
+  ],
+  "filters": [
+    {"id":"total","name":"Total Influence"},
+    {"id":"infrastructure","name":"Military & Bases"},
+    {"id":"economy","name":"Economy & Minerals"},
+    {"id":"diplomacy","name":"Diplomacy"}
+  ],
+  "regions": [
+    {"id":"greenland","name":"Greenland","country":"Greenland","lat":72,"lng":-42,"metrics":{"Strategic Hubs":3,"Orbital Status":"Contested"}}
+  ],
+  "points": [
+    {"id":"nuuk","name":"Nuuk","region":"greenland","lat":64.1814,"lng":-51.6941,"weight":19000,"metrics":{"Population":19000},"scores":{"total":{"USA":48,"EU-Denmark":32,"China":20},"infrastructure":{"USA":55,"EU-Denmark":30,"China":15},"economy":{"USA":25,"EU-Denmark":55,"China":20},"diplomacy":{"USA":50,"EU-Denmark":35,"China":15}}},
+    {"id":"ilulissat","name":"Ilulissat","region":"greenland","lat":69.2198,"lng":-51.0986,"weight":4700,"metrics":{"Population":4700},"scores":{"total":{"USA":40,"EU-Denmark":20,"China":40},"infrastructure":{"USA":45,"EU-Denmark":35,"China":20},"economy":{"USA":20,"EU-Denmark":30,"China":50},"diplomacy":{"USA":40,"EU-Denmark":25,"China":35}}},
+    {"id":"tasiilaq","name":"Tasiilaq","region":"greenland","lat":65.6136,"lng":-37.6368,"weight":1900,"metrics":{"Population":1900},"scores":{"total":{"USA":35,"EU-Denmark":20,"China":45},"infrastructure":{"USA":40,"EU-Denmark":40,"China":20},"economy":{"USA":20,"EU-Denmark":25,"China":55},"diplomacy":{"USA":35,"EU-Denmark":30,"China":35}}}
+  ],
+    "arcs": [
+    {"origin":{"lat":38.9072,"lng":-77.0369,"name":"Washington"},"destination":"nuuk","category":"USA","value":7.2,"color1":"#ff2a2a","color2":"#ffffff","badge":"[US]"},
+    {"origin":{"lat":55.6761,"lng":12.5683,"name":"Copenhagen"},"destination":"ilulissat","category":"EU-Denmark","value":6.8,"color1":"#e60000","color2":"#ffffff","badge":"[DK]"},
+    {"origin":{"lat":55.7558,"lng":37.6173,"name":"Moscow"},"destination":"pituffik","category":"Russia","value":6.1,"color1":"#ffffff","color2":"#1e6bff","badge":"[RU]"},
+    {"origin":{"lat":39.9042,"lng":116.4074,"name":"Beijing"},"destination":"tasiilaq","category":"China","value":5.0,"color1":"#ff1a1a","color2":"#ffd700","badge":"[CN]"}
+  ],
+  "ticker": [
+    "PATCH 2026.12 // ORBITAL SCANNER ONLINE",
+    "USA expands Arctic radar perimeter (+4.2)",
+    "China increases rare-earth mineral bids in northern sectors (+3.1)",
+    "EU-Denmark maintains sovereign loyalty anchor"
+  ],
+  "camera": {"lat":69,"lng":-43,"altitude":1.6}
+}
