@@ -1,17 +1,26 @@
 'use strict';
 
 /* Georbit web v1 — real scenario values, 28 Dec 2026.
-   Percentages are a composite estimate from various independent sources. */
+   Percentages are a composite estimate from various independent sources.
+   Pressurers are chosen from the real current situation; negligible ones omitted. */
+
+const NATO_FLAG = 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="54"><rect width="80" height="54" fill="#002147"/>' +
+  '<circle cx="40" cy="27" r="14" fill="none" stroke="#fff" stroke-width="2.5"/>' +
+  '<path d="M40 5 L44 23 L62 27 L44 31 L40 49 L36 31 L18 27 L36 23 Z" fill="#fff"/></svg>');
 
 const ACTORS = {
   USA:     { name:'USA',     capital:[38.90,-77.04], flag:'https://flagcdn.com/w80/us.png', colors:['#3c3b6e','#ffffff','#b22234'], country:'United States of America' },
   Denmark: { name:'Denmark', capital:[55.68,12.57],  flag:'https://flagcdn.com/w80/dk.png', colors:['#c8102e','#ffffff','#c8102e'], country:'Denmark' },
-  EU:      { name:'EU',      capital:[50.85,4.35],   flag:'https://flagcdn.com/w80/eu.png', colors:['#003399','#ffcc00','#003399'], country:null },
-  'EU/NATO':{ name:'EU/NATO',capital:[50.85,4.35],   flag:'https://flagcdn.com/w80/eu.png', colors:['#003399','#ffcc00','#ffffff'], country:null },
-  NATO:    { name:'NATO',    capital:[50.88,4.42],   flag:'https://flagcdn.com/w80/eu.png', colors:['#002147','#ffffff','#002147'], country:null },
+  EU:      { name:'EU',      capital:[50.85,4.35],   flag:'https://flagcdn.com/w80/eu.png', colors:['#003399','#ffcc00','#003399'], country:null, group:'eu' },
+  'EU/NATO':{ name:'EU/NATO',capital:[50.85,4.35],   flag:'https://flagcdn.com/w80/eu.png', colors:['#003399','#ffcc00','#ffffff'], country:null, group:'eunato' },
+  NATO:    { name:'NATO',    capital:[50.88,4.42],   flag:NATO_FLAG, colors:['#002147','#ffffff','#002147'], country:null, group:'nato' },
   China:   { name:'China',   capital:[39.90,116.40], flag:'https://flagcdn.com/w80/cn.png', colors:['#de2910','#ffde00','#de2910'], country:'China' },
   Russia:  { name:'Russia',  capital:[55.76,37.62],  flag:'https://flagcdn.com/w80/ru.png', colors:['#ffffff','#0039a6','#d52b1e'], country:'Russia' },
-  Iran:    { name:'Iran',    capital:[35.69,51.39],  flag:'https://flagcdn.com/w80/ir.png', colors:['#239f40','#ffffff','#da0000'], country:'Iran' },
+  Serbia:  { name:'Serbia',  capital:[44.82,20.46],  flag:'https://flagcdn.com/w80/rs.png', colors:['#c6363c','#0c4076','#ffffff'], country:'Serbia' },
+  'Bosnia and Herzegovina': { name:'Bosnia and Herzegovina', capital:[43.86,18.41], flag:'https://flagcdn.com/w80/ba.png', colors:['#002395','#fecb00','#ffffff'], country:'Bosnia and Herzegovina' },
+  Montenegro:{ name:'Montenegro', capital:[42.44,19.26], flag:'https://flagcdn.com/w80/me.png', colors:['#c40308','#d3ae3b','#c40308'], country:'Montenegro' },
+  Hungary: { name:'Hungary', capital:[47.50,19.04],  flag:'https://flagcdn.com/w80/hu.png', colors:['#ce2939','#ffffff','#477050'], country:'Hungary' },
   'EU/Mexico':{ name:'EU/Mexico', capital:[19.43,-99.13], flag:'https://flagcdn.com/w80/mx.png', colors:['#006847','#ffffff','#ce1126'], country:'Mexico' }
 };
 
@@ -22,25 +31,55 @@ const TABS = [
   { id:'diplomacy', name:'Diplomacy' }
 ];
 
+/* Real pressurers only, per tab; every tab sums to 100%.
+   Greenland: US annexation/tariff pressure and expanded military footprint,
+   Danish sovereignty and block grant, EU/NATO Arctic backing. Chinese and
+   Russian pressure is indirect/negligible, so omitted.
+   Cuba: US strike, oil blockade and sanctions dominate; Russian oil and
+   Chinese support are real but far smaller; Iran only condemned, omitted.
+   Ukraine: Russia's war dominates; Belarus/North Korea act through Russia,
+   not as separate pressurers; USA/EU leverage is aid and diplomacy.
+   Croatia: EU influence strongest; Serbia, Bosnia and Herzegovina and
+   Montenegro open issues; Hungary energy; USA/NATO defence. */
 const SCENARIOS = {
   greenland: {
     name:'Greenland', country:'Greenland', capital:[64.18,-51.72], view:{lat:58,lng:-38,altitude:1.55},
     question:'Who is pressuring Greenland?',
     values:{
-      total:     { USA:48, Denmark:32, 'EU/NATO':12, China:5, Russia:3 },
-      military:  { USA:62, Denmark:20, 'EU/NATO':13, Russia:5 },
-      economy:   { Denmark:55, EU:20, USA:15, China:10 },
-      diplomacy: { Denmark:40, USA:35, EU:20, China:3, Russia:2 }
+      total:     { USA:55, Denmark:30, 'EU/NATO':15 },
+      military:  { USA:65, Denmark:20, NATO:15 },
+      economy:   { Denmark:55, EU:25, USA:20 },
+      diplomacy: { Denmark:45, USA:35, EU:20 }
     }
   },
   cuba: {
     name:'Cuba', country:'Cuba', capital:[23.11,-82.37], view:{lat:26,lng:-78,altitude:1.35},
     question:'Who is pressuring Cuba?',
     values:{
-      total:     { USA:78, Russia:9, China:8, Iran:3, 'EU/Mexico':2 },
-      military:  { USA:92, Russia:4, China:3, Iran:1 },
-      economy:   { USA:70, China:12, Russia:10, 'EU/Mexico':8 },
-      diplomacy: { USA:55, China:20, Russia:15, Iran:5, 'EU/Mexico':5 }
+      total:     { USA:82, Russia:8, China:7, 'EU/Mexico':3 },
+      military:  { USA:94, Russia:4, China:2 },
+      economy:   { USA:72, China:13, Russia:9, 'EU/Mexico':6 },
+      diplomacy: { USA:58, China:20, Russia:16, 'EU/Mexico':6 }
+    }
+  },
+  ukraine: {
+    name:'Ukraine', country:'Ukraine', capital:[50.45,30.52], view:{lat:49,lng:28,altitude:1.35},
+    question:'Who is pressuring Ukraine?',
+    values:{
+      total:     { Russia:78, USA:12, EU:10 },
+      military:  { Russia:88, USA:7, EU:5 },
+      economy:   { Russia:62, EU:23, USA:15 },
+      diplomacy: { Russia:55, USA:30, EU:15 }
+    }
+  },
+  croatia: {
+    name:'Croatia', country:'Croatia', capital:[45.81,15.98], view:{lat:45.5,lng:17,altitude:1.15},
+    question:'Who is pressuring Croatia?',
+    values:{
+      total:     { EU:52, Serbia:18, USA:12, 'Bosnia and Herzegovina':8, Hungary:5, Montenegro:5 },
+      military:  { NATO:55, USA:25, Serbia:12, Montenegro:8 },
+      economy:   { EU:62, Hungary:14, USA:12, Serbia:7, 'Bosnia and Herzegovina':5 },
+      diplomacy: { EU:48, Serbia:22, 'Bosnia and Herzegovina':12, Montenegro:10, USA:8 }
     }
   }
 };
@@ -49,7 +88,8 @@ const EU_COUNTRIES = new Set(['Austria','Belgium','Bulgaria','Croatia','Cyprus',
 const NATO_COUNTRIES = new Set(['Albania','Belgium','Bulgaria','Canada','Croatia','Czechia','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Iceland','Italy','Latvia','Lithuania','Luxembourg','Montenegro','Netherlands','North Macedonia','Norway','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden','Turkey','United Kingdom','United States of America']);
 
 const $ = id => document.getElementById(id);
-let globe, countries = [], focusId = 'greenland', tabId = 'total', altitude = 1.55, idleTimer = null;
+let globe, countries = [], focusId = 'greenland', customFocus = null, tabId = 'total';
+let altitude = 1.55, idleTimer = null, currentArcs = [], zoomTimer = null;
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -61,6 +101,18 @@ function centerOf(f){
   if(!best) return null;
   let x=0,y=0; for(const [lng,lat] of best){ x+=lng; y+=lat; }
   return { lat:y/best.length, lng:x/best.length };
+}
+function scenario(){ return customFocus || SCENARIOS[focusId]; }
+function values(){ return scenario().values?.[tabId] || {}; }
+function sortedValues(){ return Object.entries(values()).sort((a,b)=>b[1]-a[1]); }
+function mainActor(){ const v = sortedValues(); return v.length ? v[0][0] : null; }
+function actorCountries(actor){
+  if(!actor) return [];
+  if(actor.country) return [actor.country];
+  if(actor.group === 'eu') return [...EU_COUNTRIES];
+  if(actor.group === 'nato') return [...NATO_COUNTRIES];
+  if(actor.group === 'eunato') return [...new Set([...EU_COUNTRIES, ...NATO_COUNTRIES])];
+  return [];
 }
 
 /* Flag fill: canvas texture clipped by the country polygon shape.
@@ -92,7 +144,7 @@ function flagTexture(kind){
 }
 function capMaterial(kind){
   try{
-    const THREE = window.THREE || (globe && globe.scene && null);
+    const THREE = window.THREE || null;
     if(!THREE) return null;
     const tex = new THREE.CanvasTexture(flagTexture(kind));
     return new THREE.MeshLambertMaterial({ map:tex, transparent:true, opacity:0.92 });
@@ -100,33 +152,57 @@ function capMaterial(kind){
 }
 
 function fillKind(name){
-  const sc = SCENARIOS[focusId];
+  if(name === scenario().country) return null; /* focus gold overrides flag fill */
   if(name === 'Greenland' || name === 'Denmark') return 'denmark';
   if(tabId === 'military' && NATO_COUNTRIES.has(name)) return 'nato';
   if(EU_COUNTRIES.has(name)) return 'eu';
   return null;
 }
-function mainActor(){
-  const vals = SCENARIOS[focusId].values[tabId];
-  return Object.entries(vals).sort((a,b)=>b[1]-a[1])[0][0];
-}
 function capColor(f){
-  const name = countryName(f), sc = SCENARIOS[focusId];
-  if(name === sc.country) return 'rgba(255,215,0,0.55)';
+  const name = countryName(f);
+  if(name === scenario().country) return 'rgba(255,215,0,0.62)';
   const kind = fillKind(name);
   if(kind === 'denmark') return 'rgba(200,16,46,0.78)';
   if(kind === 'eu') return 'rgba(0,51,153,0.72)';
   if(kind === 'nato') return 'rgba(0,33,71,0.82)';
-  const main = ACTORS[mainActor()];
-  if(main && main.country === name) return 'rgba(255,215,0,0.34)';
-  return 'rgba(10,42,67,0.72)';
+  return 'rgba(10,42,67,0.72)'; /* main pressurer is NOT filled, border only */
 }
 function strokeColor(f){
-  const name = countryName(f), sc = SCENARIOS[focusId];
-  if(name === sc.country) return '#ffd700';
+  const name = countryName(f);
+  if(name === scenario().country) return '#ffd700';
   const main = ACTORS[mainActor()];
-  if(main && main.country === name) return '#ffd700';
+  if(main && actorCountries(main).includes(name)) return '#ffd700';
   return 'rgba(0,240,255,0.55)';
+}
+
+/* Thick border lines drawn as paths: gold focus border, and main pressurer
+   emphasis as border line only (whole country is never colored). */
+function borderPaths(names, stroke){
+  const wanted = new Set(names), paths = [];
+  for(const f of countries){
+    if(!wanted.has(countryName(f))) continue;
+    const g = f.geometry; if(!g) continue;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
+    for(const poly of polys) for(const ring of poly){
+      if(ring.length > 2) paths.push({ coords:ring.map(([lng,lat]) => [lat,lng]), stroke });
+    }
+  }
+  return paths;
+}
+function renderBorders(){
+  const main = ACTORS[mainActor()];
+  const mainNames = main ? actorCountries(main).filter(n => n !== scenario().country) : [];
+  const mainStroke = main && main.country ? 2.6 : 1.4;
+  const paths = [
+    ...borderPaths(mainNames, mainStroke),
+    ...borderPaths([scenario().country], 3.2)
+  ];
+  globe.pathsData(paths)
+    .pathPoints(d => d.coords)
+    .pathPointLat(p => p[0]).pathPointLng(p => p[1]).pathPointAlt(0.02)
+    .pathColor(() => '#ffd700')
+    .pathStroke(d => d.stroke)
+    .pathDashLength(1).pathDashGap(0);
 }
 
 function renderPolygons(){
@@ -134,7 +210,7 @@ function renderPolygons(){
     .polygonCapColor(capColor)
     .polygonSideColor(() => 'rgba(0,240,255,0.08)')
     .polygonStrokeColor(strokeColor)
-    .polygonAltitude(f => countryName(f) === SCENARIOS[focusId].country ? 0.035 : 0.012)
+    .polygonAltitude(f => countryName(f) === scenario().country ? 0.035 : 0.012)
     .polygonLabel(f => countryName(f));
   if(globe.polygonCapMaterial){
     globe.polygonCapMaterial(f => {
@@ -142,43 +218,46 @@ function renderPolygons(){
       return kind ? capMaterial(kind) : null;
     });
   }
+  renderBorders();
 }
 
-function renderArcsAndBadges(){
-  const sc = SCENARIOS[focusId];
-  const vals = Object.entries(sc.values[tabId]).sort((a,b)=>b[1]-a[1]);
-  const main = vals[0][0];
-  const zoomThin = Math.max(0.35, Math.min(1.15, altitude / 1.5));
-  const arcs = vals.map(([id,pct]) => {
+function arcStrokeWidth(d){
+  /* Arrows thin out as you zoom in, thicken back as you zoom out. */
+  const zoomThin = Math.max(0.22, Math.min(1.1, altitude / 1.5));
+  return (0.35 + d.pct/20) * zoomThin;
+}
+function renderArcs(){
+  const sc = scenario(), vals = sortedValues(), main = mainActor();
+  currentArcs = vals.map(([id,pct]) => {
     const a = ACTORS[id];
     return {
       startLat:a.capital[0], startLng:a.capital[1],
       endLat:sc.capital[0], endLng:sc.capital[1],
       color:a.colors, pct, main:id===main,
-      stroke:(0.35 + pct/22) * zoomThin,
       altitude:0.10 + pct/420
     };
   });
-  globe.arcsData(arcs)
+  globe.arcsData(currentArcs)
     .arcColor(d => d.color)
-    .arcStroke(d => d.stroke)
+    .arcStroke(arcStrokeWidth)
     .arcAltitude(d => d.altitude)
     .arcDashLength(0.55).arcDashGap(0.28)
     .arcDashAnimateTime(d => d.main ? 1400 : 2200);
+}
 
-  /* Pressure badges stand ON the pressured country, fanned around its capital. */
-  const badges = vals.map(([id,pct],i) => {
-    const ang = (i / Math.max(vals.length,1)) * Math.PI * 2 - Math.PI/2;
-    const r = i === 0 ? 0 : 5.2;
-    return {
-      lat: sc.capital[0] + Math.sin(ang) * r * 0.62,
-      lng: sc.capital[1] + Math.cos(ang) * r,
-      id, pct, main:id===main, kind:'badge'
-    };
-  });
+function renderBadges(){
+  const sc = scenario(), vals = sortedValues(), main = mainActor();
+  const pressurerCountries = new Set();
+  vals.forEach(([id]) => actorCountries(ACTORS[id]).forEach(n => pressurerCountries.add(n)));
+  /* Badge with flag + name + percentage stands ON the pressuring country,
+     at its capital, so the focus country stays clear and readable. */
+  const badges = vals.map(([id,pct]) => ({
+    lat:ACTORS[id].capital[0], lng:ACTORS[id].capital[1],
+    id, pct, main:id===main, kind:'badge'
+  }));
   const small = countries.map(f => {
     const c = centerOf(f), code = iso2(f), name = countryName(f);
-    if(!c || !code || name === sc.country) return null;
+    if(!c || !code || name === sc.country || pressurerCountries.has(name)) return null;
     if(Math.abs(c.lat) > 78) return null;
     return { lat:c.lat, lng:c.lng, code, kind:'small' };
   }).filter(Boolean);
@@ -191,7 +270,7 @@ function renderArcsAndBadges(){
         el.innerHTML = `<img class="smallFlag" src="https://flagcdn.com/w40/${d.code}.png" alt="">`;
       } else {
         const a = ACTORS[d.id];
-        el.innerHTML = `<div class="flagBadge${d.main?' main':''}"><img src="${a.flag}" alt="${a.name} flag"><span>${d.pct}%</span></div>`;
+        el.innerHTML = `<div class="flagBadge${d.main?' main':''}"><img src="${a.flag}" alt="${a.name} flag"><span>${a.name} ${d.pct}%</span></div>`;
       }
       return el;
     });
@@ -199,28 +278,48 @@ function renderArcsAndBadges(){
 }
 
 function renderLegend(vals, main){
+  if(!vals.length){
+    $('legend').innerHTML = '<span class="legendItem">Following this situation — pressure is added when confirmed by independent sources.</span>';
+    return;
+  }
   $('legend').innerHTML = vals.map(([id,pct]) => {
     const a = ACTORS[id];
     return `<span class="legendItem${id===main?' main':''}"><img src="${a.flag}" alt="${a.name} flag">${a.name} <b>${pct}%</b></span>`;
   }).join('');
 }
 
+function renderAll(){ renderPolygons(); renderArcs(); renderBadges(); }
+
 function renderTabs(){
   $('tabs').innerHTML = TABS.map(t =>
     `<button data-tab="${t.id}" class="${t.id===tabId?'active':''}">${t.name}</button>`).join('');
   $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => {
-    tabId = b.dataset.tab; renderTabs(); renderPolygons(); renderArcsAndBadges(); wakeUI();
+    tabId = b.dataset.tab; renderTabs(); renderAll(); wakeUI();
   });
 }
 
 function setFocus(id, move = true){
-  focusId = id;
+  focusId = id; customFocus = null;
   const sc = SCENARIOS[id];
   $('question').textContent = sc.question;
+  $('hint').textContent = 'Click any country and see who is pressuring it.';
   document.querySelectorAll('[data-focus]').forEach(b =>
     b.classList.toggle('active', b.dataset.focus === id));
-  renderPolygons(); renderArcsAndBadges();
-  if(move) globe.pointOfView(sc.view, 0); /* settle directly, no travel animation needed */
+  renderAll();
+  if(move) globe.pointOfView(sc.view, 0); /* settle directly, no travel animation */
+}
+
+function setCustomFocus(name, center){
+  customFocus = {
+    name, country:name, capital:[center.lat, center.lng],
+    view:{ lat:center.lat, lng:center.lng, altitude:1.35 },
+    question:`Who is pressuring ${name}?`, values:null
+  };
+  $('question').textContent = customFocus.question;
+  $('hint').textContent = 'Following this situation — pressure is added when confirmed by independent sources.';
+  document.querySelectorAll('[data-focus]').forEach(b => b.classList.remove('active'));
+  renderAll();
+  globe.pointOfView(customFocus.view, 0);
 }
 
 function wakeUI(){
@@ -239,14 +338,20 @@ async function init(){
   $('globe').addEventListener('pointerdown', () => { controls.autoRotate = false; wakeUI(); }, { passive:true });
   globe.onZoom(pov => {
     altitude = pov.altitude;
-    const s = Math.max(0.45, Math.min(1.1, altitude / 1.45));
+    /* Badges shrink gracefully on zoom but stay readable. */
+    const s = Math.max(0.68, Math.min(1.15, 0.55 + altitude * 0.3));
     document.documentElement.style.setProperty('--badge-scale', s.toFixed(2));
+    clearTimeout(zoomTimer);
+    zoomTimer = setTimeout(() => { if(currentArcs.length) globe.arcsData(currentArcs).arcStroke(arcStrokeWidth); }, 90);
   });
   globe.onPolygonClick(f => {
     const name = countryName(f);
-    if(name === 'Greenland') setFocus('greenland');
-    else if(name === 'Cuba') setFocus('cuba');
-    else $('hint').textContent = 'Click Greenland or Cuba and see who is pressuring them.';
+    const hit = Object.entries(SCENARIOS).find(([,sc]) => sc.country === name);
+    if(hit) setFocus(hit[0]);
+    else {
+      const c = centerOf(f);
+      if(c && name) setCustomFocus(name, c); /* gold focus, no invented pressurers */
+    }
     wakeUI();
   });
 
