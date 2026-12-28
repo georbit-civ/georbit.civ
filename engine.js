@@ -17,10 +17,6 @@ const ACTORS = {
   NATO:    { name:'NATO',    capital:[50.88,4.42],   flag:NATO_FLAG, colors:['#002147','#ffffff','#002147'], country:null, group:'nato' },
   China:   { name:'China',   capital:[39.90,116.40], flag:'https://flagcdn.com/w80/cn.png', colors:['#de2910','#ffde00','#de2910'], country:'China' },
   Russia:  { name:'Russia',  capital:[55.76,37.62],  flag:'https://flagcdn.com/w80/ru.png', colors:['#ffffff','#0039a6','#d52b1e'], country:'Russia' },
-  Serbia:  { name:'Serbia',  capital:[44.82,20.46],  flag:'https://flagcdn.com/w80/rs.png', colors:['#c6363c','#0c4076','#ffffff'], country:'Serbia' },
-  'Bosnia and Herzegovina': { name:'Bosnia and Herzegovina', capital:[43.86,18.41], flag:'https://flagcdn.com/w80/ba.png', colors:['#002395','#fecb00','#ffffff'], country:'Bosnia and Herzegovina' },
-  Montenegro:{ name:'Montenegro', capital:[42.44,19.26], flag:'https://flagcdn.com/w80/me.png', colors:['#c40308','#d3ae3b','#c40308'], country:'Montenegro' },
-  Hungary: { name:'Hungary', capital:[47.50,19.04],  flag:'https://flagcdn.com/w80/hu.png', colors:['#ce2939','#ffffff','#477050'], country:'Hungary' },
   'EU/Mexico':{ name:'EU/Mexico', capital:[19.43,-99.13], flag:'https://flagcdn.com/w80/mx.png', colors:['#006847','#ffffff','#ce1126'], country:'Mexico' }
 };
 
@@ -37,10 +33,7 @@ const TABS = [
    Russian pressure is indirect/negligible, so omitted.
    Cuba: US strike, oil blockade and sanctions dominate; Russian oil and
    Chinese support are real but far smaller; Iran only condemned, omitted.
-   Ukraine: Russia's war dominates; Belarus/North Korea act through Russia,
-   not as separate pressurers; USA/EU leverage is aid and diplomacy.
-   Croatia: EU influence strongest; Serbia, Bosnia and Herzegovina and
-   Montenegro open issues; Hungary energy; USA/NATO defence. */
+   Other countries: click marks gold focus; pressure added only when confirmed. */
 const SCENARIOS = {
   greenland: {
     name:'Greenland', country:'Greenland', capital:[64.18,-51.72], view:{lat:58,lng:-38,altitude:1.55},
@@ -60,26 +53,6 @@ const SCENARIOS = {
       military:  { USA:94, Russia:4, China:2 },
       economy:   { USA:72, China:13, Russia:9, 'EU/Mexico':6 },
       diplomacy: { USA:58, China:20, Russia:16, 'EU/Mexico':6 }
-    }
-  },
-  ukraine: {
-    name:'Ukraine', country:'Ukraine', capital:[50.45,30.52], view:{lat:49,lng:28,altitude:1.35},
-    question:'Who is pressuring Ukraine?',
-    values:{
-      total:     { Russia:78, USA:12, EU:10 },
-      military:  { Russia:88, USA:7, EU:5 },
-      economy:   { Russia:62, EU:23, USA:15 },
-      diplomacy: { Russia:55, USA:30, EU:15 }
-    }
-  },
-  croatia: {
-    name:'Croatia', country:'Croatia', capital:[45.81,15.98], view:{lat:45.5,lng:17,altitude:1.15},
-    question:'Who is pressuring Croatia?',
-    values:{
-      total:     { EU:52, Serbia:18, USA:12, 'Bosnia and Herzegovina':8, Hungary:5, Montenegro:5 },
-      military:  { NATO:55, USA:25, Serbia:12, Montenegro:8 },
-      economy:   { EU:62, Hungary:14, USA:12, Serbia:7, 'Bosnia and Herzegovina':5 },
-      diplomacy: { EU:48, Serbia:22, 'Bosnia and Herzegovina':12, Montenegro:10, USA:8 }
     }
   }
 };
