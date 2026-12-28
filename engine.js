@@ -216,6 +216,27 @@ function renderArcs(){
     .arcAltitude(d => d.altitude)
     .arcDashLength(0.55).arcDashGap(0.28)
     .arcDashAnimateTime(d => d.main ? 1400 : 2200);
+
+  /* Civilization VI religion-pressure feel: pressure visibly radiates in
+     expanding waves from each pressuring country toward the gold focus.
+     Bigger percentage = wider, faster waves in the pressurer's flag color. */
+  const rings = vals.map(([id,pct]) => ({
+    lat:ACTORS[id].capital[0], lng:ACTORS[id].capital[1], pct,
+    color:ACTORS[id].colors[ACTORS[id].colors.length - 1],
+    main:id===main
+  }));
+  if(globe.ringsData){
+    globe.ringsData(rings)
+      .ringLat(d => d.lat).ringLng(d => d.lng).ringAltitude(0.018)
+      .ringColor(d => t => {
+        const c = d.color.replace('#','');
+        const r = parseInt(c.substr(0,2),16), g = parseInt(c.substr(2,2),16), b = parseInt(c.substr(4,2),16);
+        return `rgba(${r},${g},${b},${(1-t) * (d.main ? 0.85 : 0.55)})`;
+      })
+      .ringMaxRadius(d => 3 + d.pct / 4)
+      .ringPropagationSpeed(d => 1.2 + d.pct / 18)
+      .ringRepeatPeriod(d => d.main ? 900 : 1400);
+  }
 }
 
 function renderBadges(){
