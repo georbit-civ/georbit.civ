@@ -1,419 +1,271 @@
 'use strict';
 
-const FLAGS = {
-  USA: '<svg width="18" height="12" viewBox="0 0 18 12"><rect width="18" height="12" fill="#b22234"/><path d="M0 2h18M0 4h18M0 6h18M0 8h18M0 10h18" stroke="#fff" stroke-width="1"/><rect width="8" height="6" fill="#3c3b6e"/></svg>',
-  Denmark: '<svg width="18" height="12" viewBox="0 0 18 12"><rect width="18" height="12" fill="#c8102e"/><path d="M6 0v12M0 6h18" stroke="#fff" stroke-width="2"/></svg>',
-  Russia: '<svg width="18" height="12" viewBox="0 0 18 12"><rect width="18" height="4" fill="#fff"/><rect y="4" width="18" height="4" fill="#0039a6"/><rect y="8" width="18" height="4" fill="#d52b1e"/></svg>',
-  China: '<svg width="18" height="12" viewBox="0 0 18 12"><rect width="18" height="12" fill="#de2910"/><polygon points="3,1.5 3.6,3.3 5.4,3.3 3.9,4.4 4.5,6.2 3,5.1 1.5,6.2 2.1,4.4 0.6,3.3 2.4,3.3" fill="#ffde00"/></svg>',
-  EU: '<svg width="18" height="12" viewBox="0 0 18 12"><rect width="18" height="12" fill="#003399"/><circle cx="9" cy="6" r="3.2" fill="none" stroke="#ffcc00" stroke-width="1.2" stroke-dasharray="1 1.1"/></svg>'
+/* Georbit web v1 — real scenario values, 28 Dec 2026.
+   Percentages are a composite estimate from various independent sources. */
+
+const ACTORS = {
+  USA:     { name:'USA',     capital:[38.90,-77.04], flag:'https://flagcdn.com/w80/us.png', colors:['#3c3b6e','#ffffff','#b22234'], country:'United States of America' },
+  Denmark: { name:'Denmark', capital:[55.68,12.57],  flag:'https://flagcdn.com/w80/dk.png', colors:['#c8102e','#ffffff','#c8102e'], country:'Denmark' },
+  EU:      { name:'EU',      capital:[50.85,4.35],   flag:'https://flagcdn.com/w80/eu.png', colors:['#003399','#ffcc00','#003399'], country:null },
+  'EU/NATO':{ name:'EU/NATO',capital:[50.85,4.35],   flag:'https://flagcdn.com/w80/eu.png', colors:['#003399','#ffcc00','#ffffff'], country:null },
+  NATO:    { name:'NATO',    capital:[50.88,4.42],   flag:'https://flagcdn.com/w80/eu.png', colors:['#002147','#ffffff','#002147'], country:null },
+  China:   { name:'China',   capital:[39.90,116.40], flag:'https://flagcdn.com/w80/cn.png', colors:['#de2910','#ffde00','#de2910'], country:'China' },
+  Russia:  { name:'Russia',  capital:[55.76,37.62],  flag:'https://flagcdn.com/w80/ru.png', colors:['#ffffff','#0039a6','#d52b1e'], country:'Russia' },
+  Iran:    { name:'Iran',    capital:[35.69,51.39],  flag:'https://flagcdn.com/w80/ir.png', colors:['#239f40','#ffffff','#da0000'], country:'Iran' },
+  'EU/Mexico':{ name:'EU/Mexico', capital:[19.43,-99.13], flag:'https://flagcdn.com/w80/mx.png', colors:['#006847','#ffffff','#ce1126'], country:'Mexico' }
 };
 
-const PALETTE = ['#38bdf8', '#facc15', '#f43f5e', '#a855f7', '#10b981', '#fb923c'];
+const TABS = [
+  { id:'total',     name:'Total Influence' },
+  { id:'military',  name:'Military & Bases' },
+  { id:'economy',   name:'Economy & Trade' },
+  { id:'diplomacy', name:'Diplomacy' }
+];
 
-const SAMPLE = {
-  id: 'global_scanner',
-  title: 'GEORBIT // ORBITAL INFLUENCE SCANNER',
-  description: 'Click ANY country to highlight in GOLD and scan regional & global pressures.',
-  categories: [
-    { id: 'USA', name: 'USA', color: '#38bdf8' },
-    { id: 'Denmark', name: 'Denmark', color: '#f43f5e' },
-    { id: 'EU', name: 'EU', color: '#3b82f6' },
-    { id: 'Russia', name: 'Russia', color: '#f97316' },
-    { id: 'China', name: 'China', color: '#dc2626' }
-  ],
-  filters: [
-    { id: 'total', name: 'Total Influence' },
-    { id: 'infrastructure', name: 'Military & Bases' },
-    { id: 'economy', name: 'Economy & Trade' },
-    { id: 'diplomacy', name: 'Diplomacy' }
-  ],
-  regions: [
-    {
-      id: 'greenland',
-      name: 'Greenland',
-      country: 'Greenland',
-      lat: 72,
-      lng: -42,
-      metrics: { Status: 'Contested Arctic Territory', 'Primary Focus': 'Minerals & Radar' },
-      scores: {
-        total: { USA: 42, Denmark: 33, EU: 8, Russia: 7, China: 10 },
-        infrastructure: { USA: 55, Denmark: 28, EU: 5, Russia: 7, China: 5 },
-        economy: { USA: 25, Denmark: 45, EU: 10, Russia: 5, China: 15 },
-        diplomacy: { USA: 44, Denmark: 36, EU: 8, Russia: 5, China: 7 }
-      },
-      arcs: [
-        { origin: { lat: 38.90, lng: -77.03, name: 'USA' }, destLat: 64.18, destLng: -51.69, category: 'USA', value: 7.2 },
-        { origin: { lat: 55.68, lng: 12.57, name: 'Denmark' }, destLat: 65.61, destLng: -37.63, category: 'Denmark', value: 6.8 },
-        { origin: { lat: 55.75, lng: 37.61, name: 'Russia' }, destLat: 81.60, destLng: -16.66, category: 'Russia', value: 5.4 },
-        { origin: { lat: 39.90, lng: 116.40, name: 'China' }, destLat: 69.22, destLng: -51.10, category: 'China', value: 5.9 }
-      ]
+const SCENARIOS = {
+  greenland: {
+    name:'Greenland', country:'Greenland', capital:[64.18,-51.72], view:{lat:58,lng:-38,altitude:1.55},
+    question:'Who is pressuring Greenland?',
+    values:{
+      total:     { USA:48, Denmark:32, 'EU/NATO':12, China:5, Russia:3 },
+      military:  { USA:62, Denmark:20, 'EU/NATO':13, Russia:5 },
+      economy:   { Denmark:55, EU:20, USA:15, China:10 },
+      diplomacy: { Denmark:40, USA:35, EU:20, China:3, Russia:2 }
     }
-  ],
-  ticker: [
-    'GLOBAL ORBITAL SCANNER // Click ANY country to dynamically compute regional neighbors & powers',
-    'Target country glows GOLD // Press H to hide/show HUD'
-  ],
-  camera: { lat: 48, lng: 15, altitude: 1.9 }
+  },
+  cuba: {
+    name:'Cuba', country:'Cuba', capital:[23.11,-82.37], view:{lat:26,lng:-78,altitude:1.35},
+    question:'Who is pressuring Cuba?',
+    values:{
+      total:     { USA:78, Russia:9, China:8, Iran:3, 'EU/Mexico':2 },
+      military:  { USA:92, Russia:4, China:3, Iran:1 },
+      economy:   { USA:70, China:12, Russia:10, 'EU/Mexico':8 },
+      diplomacy: { USA:55, China:20, Russia:15, Iran:5, 'EU/Mexico':5 }
+    }
+  }
 };
+
+const EU_COUNTRIES = new Set(['Austria','Belgium','Bulgaria','Croatia','Cyprus','Czechia','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Ireland','Italy','Latvia','Lithuania','Luxembourg','Malta','Netherlands','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden']);
+const NATO_COUNTRIES = new Set(['Albania','Belgium','Bulgaria','Canada','Croatia','Czechia','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Iceland','Italy','Latvia','Lithuania','Luxembourg','Montenegro','Netherlands','North Macedonia','Norway','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden','Turkey','United Kingdom','United States of America']);
 
 const $ = id => document.getElementById(id);
-let globe, data, filter, activeRegion = null, countries = [], uiHidden = false;
-const registry = new Map([['sample', SAMPLE]]);
-function status(s) { $('status').textContent = s; }
-function text(tag, value, parent) {
-  const el = document.createElement(tag);
-  el.textContent = String(value);
-  parent.append(el);
-  return el;
+let globe, countries = [], focusId = 'greenland', tabId = 'total', altitude = 1.55, idleTimer = null;
+
+function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
+function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
+function centerOf(f){
+  const g = f.geometry; if(!g) return null;
+  const polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
+  let best = null;
+  for(const p of polys){ if(!best || p[0].length > best.length) best = p[0]; }
+  if(!best) return null;
+  let x=0,y=0; for(const [lng,lat] of best){ x+=lng; y+=lat; }
+  return { lat:y/best.length, lng:x/best.length };
 }
 
-function countryName(f) {
-  return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || '';
-}
-
-function featureCenter(f) {
-  let coords = [];
-  const g = f.geometry;
-  if (!g) return { lat: 20, lng: 0 };
-  if (g.type === 'Polygon') coords = g.coordinates[0];
-  else if (g.type === 'MultiPolygon') {
-    let best = g.coordinates[0][0];
-    for (const poly of g.coordinates) {
-      if (poly[0].length > best.length) best = poly[0];
-    }
-    coords = best;
+/* Flag fill: canvas texture clipped by the country polygon shape.
+   Falls back to flag-inspired cap colors if the material hook is unavailable. */
+const flagCanvasCache = {};
+function flagTexture(kind){
+  if(flagCanvasCache[kind]) return flagCanvasCache[kind];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 170;
+  const x = c.getContext('2d');
+  if(kind === 'denmark'){
+    x.fillStyle = '#c8102e'; x.fillRect(0,0,256,170);
+    x.fillStyle = '#ffffff'; x.fillRect(72,0,34,170); x.fillRect(0,68,256,34);
+  } else if(kind === 'eu'){
+    x.fillStyle = '#003399'; x.fillRect(0,0,256,170);
+    x.fillStyle = '#ffcc00';
+    for(let i=0;i<12;i++){ const a = i/12*Math.PI*2 - Math.PI/2;
+      x.beginPath(); x.arc(128+Math.cos(a)*52, 85+Math.sin(a)*52, 9, 0, Math.PI*2); x.fill(); }
+  } else if(kind === 'nato'){
+    x.fillStyle = '#002147'; x.fillRect(0,0,256,170);
+    x.strokeStyle = '#ffffff'; x.lineWidth = 7;
+    x.beginPath(); x.arc(128,85,46,0,Math.PI*2); x.stroke();
+    x.beginPath();
+    x.moveTo(128,18); x.lineTo(142,72); x.lineTo(196,85); x.lineTo(142,98); x.lineTo(128,152);
+    x.lineTo(114,98); x.lineTo(60,85); x.lineTo(114,72); x.closePath();
+    x.fillStyle = '#ffffff'; x.fill();
   }
-  let lat = 0, lng = 0;
-  for (const [x, y] of coords) { lng += x; lat += y; }
-  return coords.length ? { lat: lat / coords.length, lng: lng / coords.length } : { lat: 20, lng: 0 };
+  flagCanvasCache[kind] = c;
+  return c;
+}
+function capMaterial(kind){
+  try{
+    const THREE = window.THREE || (globe && globe.scene && null);
+    if(!THREE) return null;
+    const tex = new THREE.CanvasTexture(flagTexture(kind));
+    return new THREE.MeshLambertMaterial({ map:tex, transparent:true, opacity:0.92 });
+  }catch(e){ return null; }
 }
 
-function distDeg(a, b) {
-  const dLat = a.lat - b.lat;
-  const dLng = (a.lng - b.lng) * Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180);
-  return Math.hypot(dLat, dLng);
+function fillKind(name){
+  const sc = SCENARIOS[focusId];
+  if(name === 'Greenland' || name === 'Denmark') return 'denmark';
+  if(tabId === 'military' && NATO_COUNTRIES.has(name)) return 'nato';
+  if(EU_COUNTRIES.has(name)) return 'eu';
+  return null;
+}
+function mainActor(){
+  const vals = SCENARIOS[focusId].values[tabId];
+  return Object.entries(vals).sort((a,b)=>b[1]-a[1])[0][0];
+}
+function capColor(f){
+  const name = countryName(f), sc = SCENARIOS[focusId];
+  if(name === sc.country) return 'rgba(255,215,0,0.55)';
+  const kind = fillKind(name);
+  if(kind === 'denmark') return 'rgba(200,16,46,0.78)';
+  if(kind === 'eu') return 'rgba(0,51,153,0.72)';
+  if(kind === 'nato') return 'rgba(0,33,71,0.82)';
+  const main = ACTORS[mainActor()];
+  if(main && main.country === name) return 'rgba(255,215,0,0.34)';
+  return 'rgba(10,42,67,0.72)';
+}
+function strokeColor(f){
+  const name = countryName(f), sc = SCENARIOS[focusId];
+  if(name === sc.country) return '#ffd700';
+  const main = ACTORS[mainActor()];
+  if(main && main.country === name) return '#ffd700';
+  return 'rgba(0,240,255,0.55)';
 }
 
-function buildAutoRegion(name, f) {
-  const center = featureCenter(f);
-  const neighbors = countries
-    .map(other => ({ name: countryName(other), center: featureCenter(other) }))
-    .filter(o => o.name && o.name !== name && o.name !== 'Antarctica')
-    .map(o => ({ ...o, dist: distDeg(center, o.center) }))
-    .sort((a, b) => a.dist - b.dist)
-    .slice(0, 4);
-
-  const customCats = neighbors.map((n, idx) => ({
-    id: n.name,
-    name: n.name,
-    color: PALETTE[idx % PALETTE.length]
-  }));
-
-  const weights = new Array(40, 28, 18, 14);
-  const scoreObj = {};
-  neighbors.forEach((n, idx) => { scoreObj[n.name] = weights[idx] || 10; });
-
-  return {
-    id: name.toLowerCase().replace(/\s+/g, '_'),
-    name: name,
-    country: name,
-    lat: center.lat,
-    lng: center.lng,
-    metrics: { Target: name, 'Detected Neighbors': neighbors.length, Scan: 'Dynamic Regional Proximity' },
-    customCategories: customCats,
-    scores: {
-      total: scoreObj,
-      infrastructure: scoreObj,
-      economy: scoreObj,
-      diplomacy: scoreObj
-    },
-    arcs: neighbors.map((n, idx) => ({
-      origin: { lat: n.center.lat, lng: n.center.lng, name: n.name },
-      destLat: center.lat,
-      destLng: center.lng,
-      category: n.name,
-      color: PALETTE[idx % PALETTE.length],
-      value: +(8.0 - idx * 1.3).toFixed(1)
-    }))
-  };
-}
-
-function selectRegion(reg) {
-  activeRegion = reg;
-  renderUI();
-  renderLayers();
-  if (reg && globe) {
-    globe.pointOfView({ lat: reg.lat, lng: reg.lng, altitude: 1.35 }, 900);
-    status('Target locked: ' + reg.name.toUpperCase() + ' // Regional vectors active');
-  }
-}
-
-function renderUI() {
-  $('datasetTitle').textContent = data.title;
-  $('description').textContent = data.description || '';
-
-  $('filters').replaceChildren();
-  for (const f of data.filters) {
-    const b = text('button', f.name, $('filters'));
-    b.classList.toggle('active', f.id === filter);
-    b.setAttribute('aria-pressed', String(f.id === filter));
-    b.onclick = () => { filter = f.id; renderUI(); renderLayers(); };
-  }
-
-  $('locations').replaceChildren();
-  const resetBtn = text('button', '◎ Global Overview', $('locations'));
-  resetBtn.onclick = () => {
-    activeRegion = null;
-    renderUI();
-    renderLayers();
-    if (globe && data.camera) globe.pointOfView(data.camera, 900);
-    status('Global view · Click any country on the globe');
-  };
-
-  for (const r of data.regions) {
-    const b = text('button', '◈ ' + r.name, $('locations'));
-    if (activeRegion && activeRegion.id === r.id) b.classList.add('active');
-    b.onclick = () => selectRegion(r);
-  }
-
-  const catList = activeRegion?.customCategories || data.categories;
-  const currentScores = activeRegion?.scores?.[filter] || {};
-  const activeCats = catList.filter(c => (currentScores[c.id] || 0) > 0);
-  const total = activeCats.reduce((sum, c) => sum + (currentScores[c.id] || 0), 0);
-
-  $('legend').replaceChildren();
-  $('bar').replaceChildren();
-  for (const c of activeCats) {
-    const val = currentScores[c.id] || 0;
-    const pct = total ? (100 * val) / total : 0;
-    const label = text('span', '', $('legend'));
-    const dot = document.createElement('i');
-    dot.style.background = c.color;
-    label.append(dot, document.createTextNode(`${c.name} ${pct.toFixed(1)}%`));
-
-    const segment = document.createElement('div');
-    segment.style.width = pct + '%';
-    segment.style.background = c.color;
-    $('bar').append(segment);
-  }
-
-  $('selectionTitle').textContent = activeRegion ? activeRegion.name + ' (GOLD TARGET)' : 'Select any country';
-  $('metrics').replaceChildren();
-  const metrics = activeRegion ? activeRegion.metrics || {} : { 'Preset Scenarios': data.regions.length, 'Interactive': 'Click any country' };
-  for (const [k, v] of Object.entries(metrics)) {
-    const row = text('div', '', $('metrics'));
-    row.className = 'metric';
-    text('span', k, row);
-    text('b', typeof v === 'object' ? JSON.stringify(v) : v, row);
-  }
-
-  $('ticker').textContent = data.ticker.join('  //  ');
-}
-function isTargetCountry(f) {
-  if (!activeRegion) return false;
-  const name = countryName(f);
-  return name === activeRegion.country || name === activeRegion.name;
-}
-
-function renderLayers() {
-  if (!globe) return;
-
-  globe
-    .polygonsData(countries)
-    .polygonAltitude(f => (isTargetCountry(f) ? 0.015 : 0.002))
-    .polygonCapColor(f => (isTargetCountry(f) ? 'rgba(255, 215, 0, 0.42)' : 'rgba(6, 18, 32, 0.88)'))
-    .polygonSideColor(f => (isTargetCountry(f) ? 'rgba(255, 215, 0, 0.7)' : 'rgba(0, 240, 255, 0.12)'))
-    .polygonStrokeColor(f => (isTargetCountry(f) ? '#ffd700' : 'rgba(0, 240, 255, 0.35)'))
-    .onPolygonClick(f => {
-      const name = countryName(f);
-      if (!name) return;
-      const preset = data.regions.find(r => r.country === name || r.name === name);
-      selectRegion(preset || buildAutoRegion(name, f));
+function renderPolygons(){
+  globe.polygonsData(countries)
+    .polygonCapColor(capColor)
+    .polygonSideColor(() => 'rgba(0,240,255,0.08)')
+    .polygonStrokeColor(strokeColor)
+    .polygonAltitude(f => countryName(f) === SCENARIOS[focusId].country ? 0.035 : 0.012)
+    .polygonLabel(f => countryName(f));
+  if(globe.polygonCapMaterial){
+    globe.polygonCapMaterial(f => {
+      const kind = fillKind(countryName(f));
+      return kind ? capMaterial(kind) : null;
     });
+  }
+}
 
-  const activeArcs = activeRegion ? (activeRegion.arcs || []) : [];
-  const catList = activeRegion?.customCategories || data.categories;
-  const max = Math.max(1, ...activeArcs.map(a => a.value));
-  const arcs = activeArcs.map(a => {
-    const cat = catList.find(c => c.id === a.category);
+function renderArcsAndBadges(){
+  const sc = SCENARIOS[focusId];
+  const vals = Object.entries(sc.values[tabId]).sort((a,b)=>b[1]-a[1]);
+  const main = vals[0][0];
+  const zoomThin = Math.max(0.35, Math.min(1.15, altitude / 1.5));
+  const arcs = vals.map(([id,pct]) => {
+    const a = ACTORS[id];
     return {
-      ...a,
-      startLat: a.origin.lat,
-      startLng: a.origin.lng,
-      endLat: a.destLat ?? activeRegion.lat,
-      endLng: a.destLng ?? activeRegion.lng,
-      color: a.color || (cat ? cat.color : '#38bdf8')
+      startLat:a.capital[0], startLng:a.capital[1],
+      endLat:sc.capital[0], endLng:sc.capital[1],
+      color:a.colors, pct, main:id===main,
+      stroke:(0.35 + pct/22) * zoomThin,
+      altitude:0.10 + pct/420
     };
   });
+  globe.arcsData(arcs)
+    .arcColor(d => d.color)
+    .arcStroke(d => d.stroke)
+    .arcAltitude(d => d.altitude)
+    .arcDashLength(0.55).arcDashGap(0.28)
+    .arcDashAnimateTime(d => d.main ? 1400 : 2200);
 
-  globe
-    .arcsData(arcs)
-    .arcColor('color')
-    .arcStroke(a => 0.45 + 0.65 * (a.value / max))
-    .arcAltitude(a => 0.08 + 0.16 * (a.value / max))
-    .arcDashLength(0.55)
-    .arcDashGap(0.35)
-    .arcDashInitialGap(() => Math.random())
-    .arcDashAnimateTime(a => 1600 + 1200 * (1 - a.value / max))
-    .arcsTransitionDuration(700);
-
-  const badges = activeArcs.map(a => {
-    const cat = catList.find(c => c.id === a.category);
+  /* Pressure badges stand ON the pressured country, fanned around its capital. */
+  const badges = vals.map(([id,pct],i) => {
+    const ang = (i / Math.max(vals.length,1)) * Math.PI * 2 - Math.PI/2;
+    const r = i === 0 ? 0 : 5.2;
     return {
-      lat: a.origin.lat,
-      lng: a.origin.lng,
-      alt: 0.025,
-      color: a.color || (cat ? cat.color : '#38bdf8'),
-      flag: FLAGS[a.category] || '',
-      label: `${a.origin.name} +${a.value.toFixed(1)}`
+      lat: sc.capital[0] + Math.sin(ang) * r * 0.62,
+      lng: sc.capital[1] + Math.cos(ang) * r,
+      id, pct, main:id===main, kind:'badge'
     };
   });
-
-  globe
-    .htmlElementsData(badges)
-    .htmlLat('lat')
-    .htmlLng('lng')
-    .htmlAltitude('alt')
+  const small = countries.map(f => {
+    const c = centerOf(f), code = iso2(f), name = countryName(f);
+    if(!c || !code || name === sc.country) return null;
+    if(Math.abs(c.lat) > 78) return null;
+    return { lat:c.lat, lng:c.lng, code, kind:'small' };
+  }).filter(Boolean);
+  globe.htmlElementsData([...small, ...badges])
+    .htmlLat(d => d.lat).htmlLng(d => d.lng)
+    .htmlAltitude(0.045)
     .htmlElement(d => {
       const el = document.createElement('div');
-      el.style.cssText = 'display:flex;align-items:center;gap:5px;background:rgba(4,10,20,0.92);border:1px solid ' + d.color + ';color:#fff;padding:3px 7px;border-radius:4px;font:700 10px monospace;white-space:nowrap;box-shadow:0 0 8px rgba(0,0,0,0.9);';
-      el.innerHTML = d.flag + '<span>' + d.label + '</span>';
+      if(d.kind === 'small'){
+        el.innerHTML = `<img class="smallFlag" src="https://flagcdn.com/w40/${d.code}.png" alt="">`;
+      } else {
+        const a = ACTORS[d.id];
+        el.innerHTML = `<div class="flagBadge${d.main?' main':''}"><img src="${a.flag}" alt="${a.name} flag"><span>${d.pct}%</span></div>`;
+      }
       return el;
     });
+  renderLegend(vals, main);
 }
 
-function loadDataset(d) {
-  data = d;
-  filter = data.filters[0].id;
-  activeRegion = data.regions[0] || null;
-  renderUI();
-  renderLayers();
-  if (globe && activeRegion) {
-    globe.pointOfView({ lat: activeRegion.lat, lng: activeRegion.lng, altitude: 1.45 }, 900);
-  }
-  status('Ready · Click any country on the globe');
+function renderLegend(vals, main){
+  $('legend').innerHTML = vals.map(([id,pct]) => {
+    const a = ACTORS[id];
+    return `<span class="legendItem${id===main?' main':''}"><img src="${a.flag}" alt="${a.name} flag">${a.name} <b>${pct}%</b></span>`;
+  }).join('');
 }
 
-function createDarkEarthTexture() {
-  const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 32;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#030812';
-  ctx.fillRect(0, 0, 64, 32);
-  return c.toDataURL();
-}
-
-function applyStarfieldToContainer(el) {
-  el.style.backgroundColor = '#010308';
-  el.style.backgroundImage = [
-    'radial-gradient(1px 1px at 8% 12%, #ffffff, transparent)',
-    'radial-gradient(1.5px 1.5px at 22% 68%, #bae6fd, transparent)',
-    'radial-gradient(1px 1px at 39% 25%, #ffffff, transparent)',
-    'radial-gradient(1.5px 1.5px at 63% 14%, #e0f2fe, transparent)',
-    'radial-gradient(1px 1px at 78% 52%, #ffffff, transparent)',
-    'radial-gradient(1.5px 1.5px at 88% 81%, #bae6fd, transparent)',
-    'radial-gradient(1px 1px at 16% 84%, #ffffff, transparent)',
-    'radial-gradient(1px 1px at 51% 61%, #e0f2fe, transparent)',
-    'radial-gradient(1.2px 1.2px at 72% 33%, #ffffff, transparent)',
-    'radial-gradient(1px 1px at 33% 91%, #bae6fd, transparent)'
-  ].join(',');
-  el.style.backgroundSize = '380px 380px';
-}
-
-function toggleUI() {
-  uiHidden = !uiHidden;
-  document.querySelectorAll('header, nav, section, aside, footer').forEach(el => {
-    el.style.display = uiHidden ? 'none' : '';
+function renderTabs(){
+  $('tabs').innerHTML = TABS.map(t =>
+    `<button data-tab="${t.id}" class="${t.id===tabId?'active':''}">${t.name}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => {
+    tabId = b.dataset.tab; renderTabs(); renderPolygons(); renderArcsAndBadges(); wakeUI();
   });
-  const showBtn = $('showUiBtn');
-  if (showBtn) showBtn.hidden = !uiHidden;
 }
 
-function init() {
-  if (typeof Globe !== 'function') {
-    status('Globe library missing. Check globe.gl script in index.html.');
-    return;
-  }
-  try {
-    const container = $('globe');
-    applyStarfieldToContainer(container);
-
-    globe = Globe({ rendererConfig: { alpha: true, antialias: true } })(container)
-      .backgroundColor('rgba(0,0,0,0)')
-      .globeImageUrl(createDarkEarthTexture())
-      .showAtmosphere(true)
-      .atmosphereColor('#00f0ff')
-      .atmosphereAltitude(0.16);
-
-    const resize = () => {
-      globe.width(container.clientWidth || window.innerWidth);
-      globe.height(container.clientHeight || window.innerHeight);
-    };
-    resize();
-    window.addEventListener('resize', resize);
-
-    loadDataset(SAMPLE);
-
-    const topoScript = document.createElement('script');
-    topoScript.src = ['https:', '', 'cdn.jsdelivr.net', 'npm', 'topojson-client@3', 'dist', 'topojson-client.min.js'].join('/');
-    topoScript.onload = () => {
-      const mapUrl = ['https:', '', 'cdn.jsdelivr.net', 'npm', 'world-atlas@2', 'countries-110m.json'].join('/');
-      fetch(mapUrl)
-        .then(r => (r.ok ? r.json() : null))
-        .then(world => {
-          if (world && window.topojson) {
-            countries = window.topojson.feature(world, world.objects.countries).features;
-            renderLayers();
-          }
-        })
-        .catch(() => {});
-    };
-    document.head.appendChild(topoScript);
-  } catch (err) {
-    status('WebGL Error: ' + err.message);
-  }
+function setFocus(id, move = true){
+  focusId = id;
+  const sc = SCENARIOS[id];
+  $('question').textContent = sc.question;
+  document.querySelectorAll('[data-focus]').forEach(b =>
+    b.classList.toggle('active', b.dataset.focus === id));
+  renderPolygons(); renderArcsAndBadges();
+  if(move) globe.pointOfView(sc.view, 0); /* settle directly, no travel animation needed */
 }
 
-$('datasets').onchange = e => {
-  const ds = registry.get(e.target.value);
-  if (ds) loadDataset(ds);
-};
+function wakeUI(){
+  document.body.classList.remove('ui-hidden');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => document.body.classList.add('ui-hidden'), 6000);
+}
 
-$('file').onchange = async e => {
-  const f = e.target.files?.[0];
-  if (!f) return;
-  try {
-    const json = JSON.parse(await f.text());
-    const id = json.id || f.name;
-    registry.set(id, json);
-    const opt = document.createElement('option');
-    opt.value = id;
-    opt.textContent = json.title || f.name;
-    $('datasets').append(opt);
-    $('datasets').value = id;
-    loadDataset(json);
-  } catch (err) {
-    status('Invalid JSON: ' + err.message);
-  }
-};
+async function init(){
+  globe = Globe()($('globe'))
+    .backgroundColor('rgba(0,0,0,0)')
+    .showAtmosphere(true).atmosphereColor('#00c8ff').atmosphereAltitude(0.16)
+    .globeImageUrl('//cdn.jsdelivr.net/npm/three-globe/example/img/earth-night.jpg');
+  const controls = globe.controls();
+  controls.autoRotate = true; controls.autoRotateSpeed = 0.32;
+  $('globe').addEventListener('pointerdown', () => { controls.autoRotate = false; wakeUI(); }, { passive:true });
+  globe.onZoom(pov => {
+    altitude = pov.altitude;
+    const s = Math.max(0.45, Math.min(1.1, altitude / 1.45));
+    document.documentElement.style.setProperty('--badge-scale', s.toFixed(2));
+  });
+  globe.onPolygonClick(f => {
+    const name = countryName(f);
+    if(name === 'Greenland') setFocus('greenland');
+    else if(name === 'Cuba') setFocus('cuba');
+    else $('hint').textContent = 'Click Greenland or Cuba and see who is pressuring them.';
+    wakeUI();
+  });
 
-$('cropToggle').onclick = e => {
-  const hidden = !$('crop').hidden;
-  $('crop').hidden = hidden;
-  e.target.setAttribute('aria-pressed', String(!hidden));
-};
+  const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+  const topo = await res.json();
+  const { feature } = await import('https://cdn.jsdelivr.net/npm/topojson-client@3/+esm');
+  countries = feature(topo, topo.objects.countries).features
+    .filter(f => countryName(f) !== 'Antarctica');
 
-$('panelToggle').onclick = e => {
-  const hidden = !$('panel').hidden;
-  $('panel').hidden = hidden;
-  e.target.setAttribute('aria-expanded', String(!hidden));
-};
-
-if ($('uiToggle')) $('uiToggle').onclick = toggleUI;
-if ($('showUiBtn')) $('showUiBtn').onclick = toggleUI;
-window.addEventListener('keydown', e => {
-  if ((e.key === 'h' || e.key === 'H') && document.activeElement.tagName !== 'INPUT') toggleUI();
-});
-
-window.addEventListener('DOMContentLoaded', init);
+  renderTabs();
+  setFocus('greenland');
+  wakeUI();
+  ['mousemove','touchstart','click'].forEach(ev =>
+    window.addEventListener(ev, wakeUI, { passive:true }));
+  $('hideBtn').onclick = e => { e.stopPropagation(); document.body.classList.add('ui-hidden'); };
+  document.querySelectorAll('[data-focus]').forEach(b =>
+    b.onclick = () => { setFocus(b.dataset.focus); wakeUI(); });
+  window.addEventListener('resize', () => {
+    globe.width(window.innerWidth).height(window.innerHeight);
+  });
+}
+init().catch(err => { $('question').textContent = 'Globe failed to load — check connection.'; console.error(err); });

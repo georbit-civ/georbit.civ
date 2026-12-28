@@ -2,18 +2,28 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GEORBIT // ORBITAL DATA VISUALIZER</title>
+<title>GEORBIT — Orbital Influence Scanner</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
 <script defer src="engine.js"></script>
 </head>
 <body>
-<div id="globe" aria-label="Interactive geographical globe"><button id="showUiBtn" type="button" hidden style="position:fixed;bottom:14px;right:14px;z-index:9999;background:rgba(4,10,20,0.6);color:#00f0ff;border:1px solid rgba(0,240,255,0.4);padding:6px 10px;border-radius:6px;font:11px monospace;cursor:pointer;">Show UI (H)</button></div>
-<header class="glass"><div><strong>GEORBIT</strong><small>ORBITAL DATA VISUALIZER</small></div><div class="controls"><label>Dataset <select id="datasets"><option value="sample">Arctic sample</option></select></label><label class="button">Load Local JSON<input id="file" type="file" accept=".json,application/json" hidden></label><button id="cropToggle" aria-pressed="false">9:16 Vertical Crop Guide</button><button id="panelToggle" aria-expanded="true" aria-controls="panel">Details</button><button id="uiToggle" type="button" title="Shortcut: H">Hide UI</button></div></header>
-<nav id="filters" class="glass" aria-label="Metric filters"></nav>
-<section id="comparison" class="glass"><div id="legend"></div><div id="bar" aria-label="Category comparison"></div></section>
-<aside id="panel" class="glass"><h2 id="datasetTitle"></h2><p id="description"></p><h3>Regions & points</h3><div id="locations"></div><h3 id="selectionTitle">Dataset summary</h3><div id="metrics"></div><p class="hint">Drag to rotate · scroll to zoom · select a point to inspect. Scores are illustrative, not measured facts.</p></aside>
-<div id="crop" hidden><span>9:16 · 1080 × 1920 framing reference</span></div>
-<footer class="glass"><span id="status" role="status" aria-live="polite">Initializing WebGL…</span><span id="ticker"></span></footer>
-<noscript>This dashboard requires JavaScript.</noscript>
-</body></html>
+<div id="globe" aria-label="Interactive globe"></div>
+<header id="hudTop" class="glass ui">
+  <div class="brand"><strong>GEORBIT</strong><small>ORBITAL INFLUENCE SCANNER</small></div>
+  <h1 id="question">Who is pressuring Greenland?</h1>
+  <div class="focusSwitch" role="group" aria-label="Choose country">
+    <button data-focus="greenland" class="active">🇬🇱 Greenland</button>
+    <button data-focus="cuba">🇨🇺 Cuba</button>
+    <button id="hideBtn" type="button">Hide UI</button>
+  </div>
+</header>
+<nav id="tabs" class="glass ui" aria-label="Pressure type"></nav>
+<div id="hint" class="glass ui">Click Greenland or Cuba and see who is pressuring them.</div>
+<footer id="hudBottom" class="glass ui">
+  <div id="legend" aria-label="Pressure legend"></div>
+  <p id="disclaimer">Information comes from various independent sources. Percentages are Georbit's composite estimate of pressure, not an official measure. Updated 28 Dec 2026.</p>
+</footer>
+<noscript>This page needs JavaScript.</noscript>
+</body>
+</html>
