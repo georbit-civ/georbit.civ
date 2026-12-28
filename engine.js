@@ -206,9 +206,23 @@ function renderPolygons(){
 }
 
 function arcStrokeWidth(d){
-  /* Arrows thin out as you zoom in, thicken back as you zoom out. */
-  const zoomThin = Math.max(0.22, Math.min(1.1, altitude / 1.5));
-  return (0.35 + d.pct/20) * zoomThin;
+  /* Arrows thin out strongly as you zoom in. Percentage grows the line
+     gently (square root, hard cap) so a short high-percentage arc like
+     USA 82% -> Cuba never becomes a huge ribbon crossing borders, while
+     Denmark 30% -> Greenland keeps its nice thinner look. */
+  const base = Math.min(0.72, 0.16 + Math.sqrt(d.pct) / 16);
+  const zoomThin = Math.pow(Math.max(0.10, Math.min(1, altitude / 1.35)), 1.35);
+  return Math.max(0.035, base * zoomThin);
+}
+function arcAltitudeFor(a, sc, pct){
+  /* Low arcs, scaled by distance: short arcs stay low and inside the
+     picture, long arcs rise a little. Never a tall wall over borders. */
+  const rad = Math.PI / 180;
+  const dLat = (sc.capital[0] - a.capital[0]) * rad;
+  const dLng = (sc.capital[1] - a.capital[1]) * rad;
+  const h = Math.sin(dLat/2)**2 + Math.cos(a.capital[0]*rad) * Math.cos(sc.capital[0]*rad) * Math.sin(dLng/2)**2;
+  const distDeg = 2 * Math.asin(Math.min(1, Math.sqrt(h))) / rad;
+  return Math.min(0.20, 0.035 + distDeg / 420 + pct / 4000);
 }
 function renderArcs(){
   const sc = scenario(), vals = sortedValues(), main = mainActor();
@@ -218,7 +232,7 @@ function renderArcs(){
       startLat:a.capital[0], startLng:a.capital[1],
       endLat:sc.capital[0], endLng:sc.capital[1],
       color:a.colors, pct, main:id===main,
-      altitude:0.10 + pct/420
+      altitude:arcAltitudeFor(a, sc, pct)
     };
   });
   globe.arcsData(currentArcs)
@@ -328,21 +342,32 @@ function setCustomFocus(name, center){
 }
 
 
-/* Clean glass menu: live scenarios first, then every country searchable.
-   Choosing a country marks it gold focus; only Greenland/Cuba have a
-   confirmed pressure scenario, others show the plain following message. */
+/* Bo's menu structure: Highlights (Greenland, Cuba) at the top of the
+   country menu, search "Choose a country" below, and a second Views menu
+   for future development — Global Country Pressure now, History / Religion
+   / Culture / Ecology later. Choosing a country marks it gold focus; only
+   Greenland/Cuba have a confirmed pressure scenario, others show the plain
+   following message. */
 function closeMenu(){ $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded','false'); }
+function closeViews(){ $('viewsMenu').hidden = true; $('viewsBtn').setAttribute('aria-expanded','false'); }
 function toggleMenu(){
-  const m = $('menu'); m.hidden = !m.hidden;
-  $('menuBtn').setAttribute('aria-expanded', String(!m.hidden));
-  if(!m.hidden) $('menuSearch').focus();
+  const m = $('menu'); const open = m.hidden;
+  closeViews(); m.hidden = !open;
+  $('menuBtn').setAttribute('aria-expanded', String(open));
+  if(open) $('menuSearch').focus();
+  wakeUI();
+}
+function toggleViews(){
+  const m = $('viewsMenu'); const open = m.hidden;
+  closeMenu(); m.hidden = !open;
+  $('viewsBtn').setAttribute('aria-expanded', String(open));
   wakeUI();
 }
 function renderMenu(filter = ''){
   const q = filter.trim().toLowerCase();
   $('menuScenarios').innerHTML = Object.entries(SCENARIOS)
     .filter(([,sc]) => !q || sc.name.toLowerCase().includes(q))
-    .map(([id,sc]) => `<button class="menuItem" data-menu-focus="${id}"><span>${id==='greenland'?'🇬🇱':'🇨🇺'}</span>${sc.name}<small>live</small></button>`).join('');
+    .map(([id,sc]) => `<button class="menuItem" data-menu-focus="${id}"><span>${id==='greenland'?'🇬🇱':'🇨🇺'}</span>${sc.name}<small>★ highlight</small></button>`).join('');
   const list = countries
     .map(f => ({ name:countryName(f), code:iso2(f) }))
     .filter(c => c.name && (!q || c.name.toLowerCase().includes(q)))
@@ -369,7 +394,7 @@ function renderMenu(filter = ''){
 function wakeUI(){
   document.body.classList.remove('ui-hidden');
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { if(!$('menu').hidden) wakeUI(); else document.body.classList.add('ui-hidden'); }, 6000);
+  idleTimer = setTimeout(() => { if(!$('menu').hidden || !$('viewsMenu').hidden) wakeUI(); else document.body.classList.add('ui-hidden'); }, 6000);
 }
 
 async function init(){
@@ -386,7 +411,7 @@ async function init(){
     const s = Math.max(0.68, Math.min(1.15, 0.55 + altitude * 0.3));
     document.documentElement.style.setProperty('--badge-scale', s.toFixed(2));
     clearTimeout(zoomTimer);
-    zoomTimer = setTimeout(() => { if(currentArcs.length) globe.arcsData(currentArcs).arcStroke(arcStrokeWidth); }, 90);
+    zoomTimer = setTimeout(() => { if(currentArcs.length) globe.arcStroke(arcStrokeWidth); }, 30);
   });
   globe.onPolygonClick(f => {
     const name = countryName(f);
@@ -409,6 +434,9 @@ async function init(){
   renderMenu();
   $('menuBtn').onclick = e => { e.stopPropagation(); toggleMenu(); };
   $('menuClose').onclick = () => { closeMenu(); wakeUI(); };
+  $('viewsBtn').onclick = e => { e.stopPropagation(); toggleViews(); };
+  $('viewsClose').onclick = () => { closeViews(); wakeUI(); };
+  $('viewGlobal').onclick = () => { closeViews(); wakeUI(); };
   $('menuSearch').addEventListener('input', e => { renderMenu(e.target.value); wakeUI(); });
   setFocus('greenland');
   wakeUI();

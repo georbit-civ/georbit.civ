@@ -12,20 +12,28 @@
 <header id="hudTop" class="glass ui">
   <div class="brand"><strong>GEORBIT</strong><small>ORBITAL INFLUENCE SCANNER</small></div>
   <h1 id="question">Who is pressuring Greenland?</h1>
-  <div class="focusSwitch" role="group" aria-label="Choose country">
-    <button data-focus="greenland" class="active">🇬🇱 Greenland</button>
-    <button data-focus="cuba">🇨🇺 Cuba</button>
-    <button id="menuBtn" type="button" aria-expanded="false">☰ Countries</button>
+  <div class="focusSwitch" role="group" aria-label="Menus">
+    <button id="menuBtn" type="button" aria-expanded="false">☰ Choose a country</button>
+    <button id="viewsBtn" type="button" aria-expanded="false">◐ Views</button>
     <button id="hideBtn" type="button">Hide UI</button>
   </div>
 </header>
 <aside id="menu" class="glass ui" hidden aria-label="Choose a country">
-  <div class="menuHead"><strong>Who is pressuring…?</strong><button id="menuClose" type="button" aria-label="Close menu">✕</button></div>
-  <input id="menuSearch" type="search" placeholder="Search country…" autocomplete="off">
-  <div class="menuSection">Live scenarios</div>
+  <div class="menuHead"><strong>Choose a country</strong><button id="menuClose" type="button" aria-label="Close menu">✕</button></div>
+  <div class="menuSection">★ Highlights</div>
   <div id="menuScenarios"></div>
   <div class="menuSection">All countries</div>
+  <input id="menuSearch" type="search" placeholder="Choose a country…" aria-label="Choose a country" autocomplete="off">
   <div id="menuList"></div>
+</aside>
+<aside id="viewsMenu" class="glass ui" hidden aria-label="Views">
+  <div class="menuHead"><strong>Views</strong><button id="viewsClose" type="button" aria-label="Close views menu">✕</button></div>
+  <button class="menuItem viewItem active" id="viewGlobal" type="button">🌍 Global Country Pressure<small>now</small></button>
+  <div class="menuSection">Coming later</div>
+  <button class="menuItem viewItem" type="button" disabled>🏛️ History<small>later</small></button>
+  <button class="menuItem viewItem" type="button" disabled>🕊️ Religion<small>later</small></button>
+  <button class="menuItem viewItem" type="button" disabled>🎭 Culture<small>later</small></button>
+  <button class="menuItem viewItem" type="button" disabled>🌱 Ecology<small>later</small></button>
 </aside>
 <nav id="tabs" class="glass ui" aria-label="Pressure type"></nav>
 <div id="hint" class="glass ui">Click any country and see who is pressuring it.</div>
