@@ -377,6 +377,7 @@ let globe, countries = [], focusId = 'cuba' /* Cuba is the latest news: front-pa
 let altitude = 1.35, idleTimer = null, currentArcs = [], currentFlowPaths = [], zoomTimer = null;
 let strikeEl = null, strikeClose = null; /* Cuba marker zoom state */
 let cubaMap = null, cubaMapLoading = null, cubaMapOpen = false;
+let iraqMap = null, iraqMapOpen = false, iraqMarkers = [], iraqTimer = null, iraqPlaying = false;
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -692,6 +693,92 @@ function maybeCubaMap(){
   else if(cubaMapOpen && focusId!=='cuba') closeCubaMap();
 }
 
+
+/* Iraq war timeline map (Bo, 29 Dec 2026): same lazy hologram map as
+   Cuba, plus timeline. Events city-level, dates/sources verified from
+   NDU Iraq Timeline and CNN ISIS Fast Facts. Icons show method. */
+const IRAQ_SRC1='https://ndupress.ndu.edu/Media/News/News-Article-View/Article/915981/annex-c-iraq-timeline/';
+const IRAQ_SRC2='https://www.cnn.com/world/isis-fast-facts?cid=external-feeds_iluminar_meta';
+const IRAQ_EVENTS=[
+ {date:'2003-03-20',lat:33.31,lng:44.36,icon:'✈',city:'Baghdad',label:'US-led invasion begins — airstrikes on Baghdad',src:IRAQ_SRC1,srcName:'NDU Timeline'},
+ {date:'2003-04-09',lat:33.31,lng:44.36,icon:'🛡️',city:'Baghdad',label:'Baghdad falls, Saddam regime collapses',src:IRAQ_SRC1,srcName:'NDU Timeline'},
+ {date:'2003-08-19',lat:33.31,lng:44.36,icon:'💥',city:'Baghdad',label:'Truck bomb destroys UN headquarters',src:IRAQ_SRC1,srcName:'NDU Timeline'},
+ {date:'2003-12-13',lat:34.60,lng:43.68,icon:'🛡️',city:'Tikrit',label:'Saddam Hussein captured near Tikrit',src:IRAQ_SRC1,srcName:'NDU Timeline'},
+ {date:'2004-11-07',lat:33.35,lng:43.78,icon:'🛡️',city:'Fallujah',label:'Second Battle of Fallujah begins',src:IRAQ_SRC1,srcName:'NDU Timeline'},
+ {date:'2006-02-22',lat:34.20,lng:43.87,icon:'💥',city:'Samarra',label:'Al-Askari shrine bombing ignites civil war',src:IRAQ_SRC1,srcName:'NDU Timeline'},
+ {date:'2007-01-10',lat:33.31,lng:44.36,icon:'🛡️',city:'Baghdad',label:'US troop surge announced',src:IRAQ_SRC1,srcName:'NDU Timeline'},
+ {date:'2011-12-18',lat:30.51,lng:47.81,icon:'🛡️',city:'Basra',label:'Last US combat troops leave Iraq',src:IRAQ_SRC1,srcName:'NDU Timeline'},
+ {date:'2014-06-10',lat:36.34,lng:43.13,icon:'🛡️',city:'Mosul',label:'ISIS captures Mosul',src:IRAQ_SRC2,srcName:'CNN'},
+ {date:'2014-08-08',lat:36.19,lng:44.01,icon:'✈',city:'Erbil',label:'US airstrikes resume against ISIS',src:IRAQ_SRC2,srcName:'CNN'},
+ {date:'2016-10-17',lat:36.34,lng:43.13,icon:'🛡️',city:'Mosul',label:'Battle to retake Mosul begins',src:IRAQ_SRC2,srcName:'CNN'},
+ {date:'2017-07-10',lat:36.34,lng:43.13,icon:'🛡️',city:'Mosul',label:'Mosul liberated from ISIS',src:IRAQ_SRC2,srcName:'CNN'},
+ {date:'2017-12-09',lat:33.31,lng:44.36,icon:'💥',city:'Baghdad',label:'Iraq declares ISIS defeated in Iraq',src:IRAQ_SRC2,srcName:'CNN'},
+ {date:'2020-01-03',lat:33.26,lng:44.23,icon:'🚀',city:'Baghdad',label:'US drone strike kills Qasem Soleimani',src:IRAQ_SRC2,srcName:'CNN'}
+];
+const iraqT0=Date.parse(IRAQ_EVENTS[0].date), iraqT1=Date.parse(IRAQ_EVENTS[IRAQ_EVENTS.length-1].date);
+function iraqSetTime(frac){
+  const t=iraqT0+(iraqT1-iraqT0)*frac;
+  let current=null;
+  IRAQ_EVENTS.forEach((e,i)=>{
+    const on=Date.parse(e.date)<=t;
+    if(on) current=e;
+    if(iraqMarkers[i]){
+      const el=iraqMarkers[i].getElement();
+      if(el){ el.style.display=on?'':'none'; el.classList.toggle('old', on && e!==current); }
+    }
+  });
+  const d=new Date(t);
+  $('iraqDate').textContent=d.toISOString().slice(0,10);
+  $('iraqEventLabel').innerHTML=current
+    ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
+    : 'Press play — the story starts in 2003.';
+  $('iraqScrub').value=Math.round(frac*1000);
+}
+function iraqStop(){ iraqPlaying=false; clearInterval(iraqTimer); const b=$('iraqPlay'); if(b)b.textContent='▶'; }
+async function openIraqMap(){
+  if(iraqMapOpen || focusId!=='iraq' || customFocus) return;
+  iraqMapOpen=true;
+  try{ await loadCubaMapLib(); }catch(e){ iraqMapOpen=false; return; }
+  if(focusId!=='iraq'){ iraqMapOpen=false; return; }
+  $('iraqMapWrap').hidden=false;
+  if(!iraqMap){
+    const bounds=L.latLngBounds([28.5,38.5],[37.6,49.0]);
+    iraqMap=L.map('iraqMap',{zoomControl:true,minZoom:5,maxZoom:15,maxBounds:bounds.pad(0.35),maxBoundsViscosity:0.85});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(iraqMap);
+    const iraq=countries.find(f=>countryName(f)==='Iraq');
+    if(iraq) L.geoJSON(iraq,{style:{color:'#ffd700',weight:3,opacity:1,fillColor:'#ffd700',fillOpacity:0.10}}).addTo(iraqMap);
+    iraqMarkers=IRAQ_EVENTS.map(e=>{
+      const icon=L.divIcon({className:'iraqEventIcon',iconSize:[150,84],iconAnchor:[75,72],
+        html:`<span class="weapon">${e.icon}</span><span class="boom">💥</span><span class="tag">${e.city} · ${e.date}</span>`});
+      return L.marker([e.lat,e.lng],{icon,interactive:false}).addTo(iraqMap);
+    });
+    $('iraqTicks').innerHTML=IRAQ_EVENTS.map(e=>
+      `<i style="left:${((Date.parse(e.date)-iraqT0)/(iraqT1-iraqT0)*100).toFixed(2)}%" title="${e.date} ${e.city}"></i>`).join('');
+    $('iraqScrub').addEventListener('input',ev=>{ iraqStop(); iraqSetTime(ev.target.value/1000); });
+    $('iraqPlay').onclick=()=>{
+      if(iraqPlaying){ iraqStop(); return; }
+      iraqPlaying=true; $('iraqPlay').textContent='⏸';
+      let frac=$('iraqScrub').value/1000; if(frac>=0.999) frac=0;
+      iraqTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;iraqStop();} iraqSetTime(frac); },50);
+    };
+    iraqMap.fitBounds(bounds);
+    iraqMap.on('zoomend',()=>{ if(iraqMap.getZoom()<=5) closeIraqMap(); });
+  }
+  iraqSetTime($('iraqScrub').value/1000);
+  setTimeout(()=>iraqMap.invalidateSize(),60);
+  wakeUI();
+}
+function closeIraqMap(){
+  if(!iraqMapOpen) return;
+  iraqStop(); iraqMapOpen=false; $('iraqMapWrap').hidden=true;
+  altitude=1.05; globe.pointOfView({lat:33.2,lng:44.4,altitude:1.05},0); wakeUI();
+}
+function maybeIraqMap(){
+  if(focusId==='iraq' && !customFocus && altitude<0.62) openIraqMap();
+  else if(iraqMapOpen && focusId!=='iraq') closeIraqMap();
+}
+
 function renderBadges(){
   const sc = scenario(), vals = sortedValues(), main = mainActor();
   const pressurerCountries = new Set();
@@ -754,6 +841,7 @@ function renderTabs(){
 
 function setFocus(id, move = true){
   if(id!=='cuba' && cubaMapOpen) closeCubaMap();
+  if(id!=='iraq' && iraqMapOpen) closeIraqMap();
   focusId = id; customFocus = null;
   const sc = SCENARIOS[id];
   $('question').textContent = sc.question;
@@ -844,7 +932,7 @@ async function init(){
   $('globe').addEventListener('pointerdown', () => { controls.autoRotate = false; wakeUI(); }, { passive:true });
   globe.onZoom(pov => {
     altitude = pov.altitude;
-    updateStrikeMarker(); maybeCubaMap();
+    updateStrikeMarker(); maybeCubaMap(); maybeIraqMap();
     /* Badges shrink gracefully on zoom but stay readable. */
     const s = Math.max(0.68, Math.min(1.15, 0.55 + altitude * 0.3));
     document.documentElement.style.setProperty('--badge-scale', s.toFixed(2));
@@ -881,6 +969,7 @@ async function init(){
   ['mousemove','touchstart','click'].forEach(ev =>
     window.addEventListener(ev, wakeUI, { passive:true }));
   $('cubaMapClose').onclick = () => closeCubaMap();
+  $('iraqMapClose').onclick = () => closeIraqMap();
   $('hideBtn').onclick = e => { e.stopPropagation(); document.body.classList.add('ui-hidden'); };
   document.querySelectorAll('[data-focus]').forEach(b =>
     b.onclick = () => { setFocus(b.dataset.focus); wakeUI(); });

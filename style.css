@@ -116,3 +116,30 @@ button.active{box-shadow:0 0 14px rgba(0,240,255,.35)}
 .leaflet-control-attribution a{color:#7df9ff!important}
 .leaflet-bar a{background:#0b2134!important;color:#dbfaff!important;border-color:rgba(0,240,255,.4)!important}
 @media(max-width:760px){#cubaMapBar{left:8px;right:8px;bottom:96px;flex-wrap:wrap;font-size:11px;gap:7px}}
+
+/* Iraq timeline hologram map */
+#iraqMapWrap{position:fixed;inset:0;z-index:5;background:#010308}
+#iraqMapWrap[hidden]{display:none}
+#iraqMap{position:absolute;inset:0;background:#02101d}
+#iraqMap .leaflet-tile{filter:invert(1) hue-rotate(180deg) saturate(.75) brightness(.92) contrast(.92)}
+#iraqTimeline{position:absolute;left:14px;right:14px;bottom:104px;z-index:600;padding:10px 14px;color:#fff}
+#iraqTlHead{display:flex;gap:14px;align-items:center;justify-content:space-between;font-size:13px}
+#iraqTlHead strong{color:var(--gold);letter-spacing:1.5px;white-space:nowrap}
+#iraqEventLabel{flex:1;text-align:center}
+#iraqEventLabel a{color:#7df9ff}
+#iraqMapClose{white-space:nowrap;border-color:var(--gold);color:#fff7cc}
+#iraqTlControls{display:flex;gap:12px;align-items:center;margin-top:8px}
+#iraqPlay{font-size:18px;min-width:46px;border-color:#ff2d2d;color:#fff}
+#iraqTrack{position:relative;flex:1;height:28px}
+#iraqScrub{width:100%;accent-color:#ff2d2d;margin:6px 0}
+#iraqTicks{position:absolute;left:0;right:0;top:0;height:10px;pointer-events:none}
+#iraqTicks i{position:absolute;width:3px;height:12px;background:#ff2d2d;box-shadow:0 0 6px #ff2d2d;transform:translateX(-50%)}
+#iraqDate{font:700 13px ui-monospace,monospace;color:#ffd700;white-space:nowrap}
+.iraqEventIcon{background:transparent;border:none;text-align:center;pointer-events:none;animation:iraqPop .45s ease-out}
+@keyframes iraqPop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+.iraqEventIcon .weapon{display:block;font-size:32px;line-height:1;filter:drop-shadow(0 0 8px rgba(255,120,0,.95))}
+.iraqEventIcon .boom{display:block;font-size:28px;line-height:1}
+.iraqEventIcon .tag{display:inline-block;margin-top:2px;background:rgba(60,0,0,.9);border:1.5px solid #ff2d2d;border-radius:8px;padding:3px 7px;color:#fff;font:700 11px ui-monospace,monospace;white-space:nowrap}
+.iraqEventIcon.old{opacity:.45;animation:none}
+.iraqEventIcon.old .tag{display:none}
+@media(max-width:760px){#iraqTimeline{left:8px;right:8px;bottom:96px;padding:8px}#iraqTlHead{flex-wrap:wrap;font-size:11px}#iraqEventLabel{order:3;flex-basis:100%}}

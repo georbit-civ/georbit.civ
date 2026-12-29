@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GEORBIT — Orbital Influence Scanner</title>
-<link rel="stylesheet" href="style.css?v=20261229-cuba-osm">
+<link rel="stylesheet" href="style.css?v=20261229-iraq-timeline">
 <script defer src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
-<script defer src="engine.js?v=20261229-cuba-osm"></script>
+<script defer src="engine.js?v=20261229-iraq-timeline"></script>
 </head>
 <body>
 <div id="globe" aria-label="Interactive globe"></div>
@@ -15,6 +15,15 @@
     <strong>🇨🇺 CUBA — zoom map</strong>
     <span>💥 US strikes · Port of Havana · 28 Dec 2026 · <a href="https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/" target="_blank" rel="noopener noreferrer">Reuters ↗</a></span>
     <button id="cubaMapClose" type="button">← Back to globe</button>
+  </div>
+</section>
+<section id="iraqMapWrap" hidden aria-label="Iraq timeline map">
+  <div id="iraqMap"></div>
+  <div id="iraqTimeline" class="glass">
+    <div id="iraqTlHead"><strong>🇮🇶 IRAQ — war timeline</strong><span id="iraqEventLabel"></span><button id="iraqMapClose" type="button">← Back to globe</button></div>
+    <div id="iraqTlControls"><button id="iraqPlay" type="button" aria-label="Play timeline">▶</button>
+      <div id="iraqTrack"><input id="iraqScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><div id="iraqTicks"></div></div>
+      <span id="iraqDate"></span></div>
   </div>
 </section>
 <header id="hudTop" class="glass ui">
