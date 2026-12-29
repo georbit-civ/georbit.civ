@@ -961,6 +961,74 @@ function maybeIsraelMap(){
   else if(israelMapOpen && focusId!=='israel') closeIsraelMap();
 }
 
+
+/* History browse by country and by date (Bo, 29 Dec 2026): too much
+   history for one list, so Views -> History splits it. By country shows
+   each timeline with its events; By date shows every event in one
+   chronological list. Clicking an event opens that country's detailed
+   map at that event. Iraq stays History-only; Cuba/Iran/Israel keep
+   their influence double-click. */
+const CUBA_EVENTS=[
+ {date:'2026-12-28',lat:23.11,lng:-82.37,icon:'💥',city:'Port of Havana',label:'US attack on military facility and naval shipyard',src:'https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/',srcName:'Reuters'}
+];
+const HISTORY_COUNTRIES=[
+ {id:'iraq',name:'Iraq',flag:'🇮🇶',events:IRAQ_EVENTS},
+ {id:'iran',name:'Iran',flag:'🇮🇷',events:IRAN_EVENTS},
+ {id:'israel',name:'Israel',flag:'🇮🇱',events:ISRAEL_EVENTS},
+ {id:'cuba',name:'Cuba',flag:'🇨🇺',events:CUBA_EVENTS}
+];
+let historyMode='country';
+function historyEventButton(c,ev,showCountry){
+  return `<button class="historyEvent" type="button" data-history-country="${c.id}" data-history-date="${ev.date}" data-history-city="${ev.city.replace(/"/g,'&quot;')}"><span class="hDate">${ev.date}</span>${showCountry?`<span class="hCountry">${c.flag} ${c.name}</span>`:''}<span>${ev.icon} <b>${ev.city}</b> — ${ev.label}</span></button>`;
+}
+function renderHistory(){
+  $('historyByCountry').classList.toggle('active',historyMode==='country');
+  $('historyByDate').classList.toggle('active',historyMode==='date');
+  if(historyMode==='country'){
+    $('historyList').innerHTML=HISTORY_COUNTRIES.map(c=>
+      `<div class="historyCountry"><button type="button" data-history-open="${c.id}">${c.flag} ${c.name}<small>${c.events.length} events · ${c.events[0].date.slice(0,4)}–${c.events[c.events.length-1].date.slice(0,4)}</small></button>`+
+      c.events.map(ev=>historyEventButton(c,ev,false)).join('')+'</div>').join('');
+  }else{
+    const all=HISTORY_COUNTRIES.flatMap(c=>c.events.map(ev=>({c,ev})))
+      .sort((a,b)=>a.ev.date.localeCompare(b.ev.date));
+    $('historyList').innerHTML=all.map(({c,ev})=>historyEventButton(c,ev,true)).join('');
+  }
+  $('historyList').querySelectorAll('[data-history-open]').forEach(b=>
+    b.onclick=()=>openHistoryCountry(b.dataset.historyOpen));
+  $('historyList').querySelectorAll('[data-history-country]').forEach(b=>
+    b.onclick=()=>{
+      const c=HISTORY_COUNTRIES.find(x=>x.id===b.dataset.historyCountry);
+      const ev=c && c.events.find(e=>e.date===b.dataset.historyDate && e.city===b.dataset.historyCity);
+      if(c && ev) openHistoryEvent(c.id,ev);
+    });
+}
+async function openHistoryCountry(id){
+  const c=HISTORY_COUNTRIES.find(x=>x.id===id);
+  if(c) openHistoryEvent(id,c.events[0]);
+}
+async function openHistoryEvent(id,ev){
+  currentView='history';
+  $('viewHistory').classList.add('active'); $('viewGlobal').classList.remove('active');
+  closeViews(); setFocus(id);
+  if(id==='iraq'){
+    await openIraqMap();
+    iraqStop(); iraqSetTime((Date.parse(ev.date)-iraqT0)/(iraqT1-iraqT0));
+    if(iraqMap) iraqMap.setView([ev.lat,ev.lng],Math.max(iraqMap.getZoom(),8));
+  }else if(id==='iran'){
+    await openIranMap();
+    iranStop(); iranSetTime((Date.parse(ev.date)-iranT0)/(iranT1-iranT0));
+    if(iranMap) iranMap.setView([ev.lat,ev.lng],Math.max(iranMap.getZoom(),8));
+  }else if(id==='israel'){
+    await openIsraelMap();
+    israelStop(); israelSetTime((Date.parse(ev.date)-israelT0)/(israelT1-israelT0));
+    if(israelMap) israelMap.setView([ev.lat,ev.lng],Math.max(israelMap.getZoom(),9));
+  }else if(id==='cuba'){
+    await openCubaMap();
+    if(cubaMap) cubaMap.setView([ev.lat,ev.lng],Math.max(cubaMap.getZoom(),9));
+  }
+  wakeUI();
+}
+
 function renderBadges(){
   const sc = scenario(), vals = sortedValues(), main = mainActor();
   const pressurerCountries = new Set();
@@ -1171,15 +1239,17 @@ async function init(){
   $('viewsBtn').onclick = e => { e.stopPropagation(); toggleViews(); };
   $('viewsClose').onclick = () => { closeViews(); wakeUI(); };
   $('viewGlobal').onclick = () => {
-    currentView='global'; closeIraqMap();
+    currentView='global'; closeIraqMap(); $('historyPanel').hidden=true;
     $('viewGlobal').classList.add('active'); $('viewHistory').classList.remove('active');
     closeViews(); wakeUI();
   };
   $('viewHistory').onclick = () => {
     currentView='history';
     $('viewHistory').classList.add('active'); $('viewGlobal').classList.remove('active');
-    closeViews(); setFocus('iraq'); openIraqMap(); wakeUI();
+    $('historyPanel').hidden=false; renderHistory(); wakeUI();
   };
+  $('historyByCountry').onclick = () => { historyMode='country'; renderHistory(); wakeUI(); };
+  $('historyByDate').onclick = () => { historyMode='date'; renderHistory(); wakeUI(); };
   $('menuSearch').addEventListener('input', e => { renderMenu(e.target.value); wakeUI(); });
   setFocus('cuba'); /* latest news opens the page */
   wakeUI();
