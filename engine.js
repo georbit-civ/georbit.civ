@@ -377,7 +377,7 @@ let altitude = 1.35, idleTimer = null, currentArcs = [], currentFlowPaths = [], 
 let attackEl = null, attackClose = null; /* Cuba marker zoom state */
 let cubaMap = null, cubaMapLoading = null, cubaMapOpen = false;
 let iraqMap = null, iraqMapOpen = false, iraqMarkers = [], iraqTimer = null, iraqPlaying = false;
-let iranMap = null, iranMapOpen = false, iranMarkers = [], iranTimer = null, iranPlaying = false;
+let iranMap = null, iranMapOpen = false, iranMarkers = [], iranTimer = null, iranPlaying = false, iranSeaMarker = null;
 let israelMap = null, israelMapOpen = false, israelMarkers = [], israelTimer = null, israelPlaying = false;
 let lastPolyClick = { name:null, time:0 };
 let currentView = 'global'; /* Iraq timeline lives under History only (Bo, 29 Dec 2026) */
@@ -792,10 +792,10 @@ const IRAN_SRC_REUTERS_2026='https://www.reuters.com/world/middle-east/trump-say
 const IRAN_SRC_QESHM='https://www.reuters.com/world/middle-east/us-struck-irans-qeshm-island-wall-street-journal-reports-2026-11-03/';
 const IRAN_SRC_HORMUZ='https://www.reuters.com/world/middle-east/tanker-attacked-off-iraq-another-hormuz-ukmto-says-2026-12-29/';
 const IRAN_EVENTS=[
- {date:'2024-04-13',lat:35.69,lng:51.39,icon:'🚀',city:'Tehran',label:'Iran first direct attack on Israel — 300+ drones and missiles',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
+ {date:'2024-04-13',lat:32.08,lng:34.78,icon:'🚀',city:'Tel Aviv',label:'Iran first direct attack on Israel — 300+ drones and missiles',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
  {date:'2024-04-19',lat:32.65,lng:51.67,icon:'✈',city:'Isfahan',label:'Israel limited air attack near Isfahan air defence',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
  {date:'2024-07-31',lat:35.69,lng:51.39,icon:'💥',city:'Tehran',label:'Hamas leader Ismail Haniyeh killed in Tehran',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
- {date:'2024-10-01',lat:35.69,lng:51.39,icon:'🚀',city:'Tehran',label:'Iran fires about 180 ballistic missiles at Israel',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
+ {date:'2024-10-01',lat:32.08,lng:34.78,icon:'🚀',city:'Tel Aviv',label:'Iran fires about 180 ballistic missiles at Israel',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
  {date:'2024-10-26',lat:35.69,lng:51.39,icon:'✈',city:'Tehran',label:'Israel openly attacks Iran — air defences and missile sites',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
  {date:'2025-06-13',lat:33.72,lng:51.73,icon:'✈',city:'Natanz',label:'Israel opens 12-day war — Natanz nuclear site attacked',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
  {date:'2025-06-13',lat:35.69,lng:51.39,icon:'✈',city:'Tehran',label:'Tehran command sites attacked, commanders killed',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
@@ -828,6 +828,7 @@ function iranSetTime(frac){
     ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
     : 'Press play — the story starts in 2024.';
   $('iranScrub').value=Math.round(frac*1000);
+  if(iranSeaMarker){ const el=iranSeaMarker.getElement(); if(el) el.style.display = t>=Date.parse('2025-06-22') ? '' : 'none'; }
 }
 function iranStop(){ iranPlaying=false; clearInterval(iranTimer); const b=$('iranPlay'); if(b)b.textContent='▶'; }
 async function openIranMap(){
@@ -837,12 +838,28 @@ async function openIranMap(){
   if(focusId!=='iran'){ iranMapOpen=false; return; }
   $('iranMapWrap').hidden=false; syncDetailMapHint();
   if(!iranMap){
-    const bounds=L.latLngBounds([24.5,43.5],[40.0,64.0]);
-    iranMap=L.map('iranMap',{zoomControl:true,minZoom:5,maxZoom:15,maxBounds:bounds.pad(0.30),maxBoundsViscosity:0.85});
+    const bounds=L.latLngBounds([21.0,32.0],[40.5,64.5]); /* regional: Israel, Iraq, Gulf, Hormuz, sea */
+    iranMap=L.map('iranMap',{zoomControl:true,minZoom:4,maxZoom:15,maxBounds:bounds.pad(0.18),maxBoundsViscosity:0.85});
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(iranMap);
     const iran=countries.find(f=>countryName(f)==='Iran');
     if(iran) L.geoJSON(iran,{style:{color:'#ffd700',weight:3,opacity:1,fillColor:'#ffd700',fillOpacity:0.10}}).addTo(iranMap);
+    /* Neighboring conflict countries stay in frame (Bo): Israel, Iraq and
+       the Gulf states outlined cyan with plain labels. */
+    ['Israel','Iraq','Saudi Arabia','United Arab Emirates','Qatar','Kuwait','Oman','Bahrain','Lebanon','Syria','Jordan'].forEach(name=>{
+      const f=countries.find(x=>countryName(x)===name); if(!f) return;
+      L.geoJSON(f,{style:{color:'#00f0ff',weight:2,opacity:.85,fillColor:'#00f0ff',fillOpacity:0.04}}).addTo(iranMap);
+    });
+    [['🇮🇱 Israel',31.2,35.0],['🇮🇶 Iraq',33.2,44.4],['Saudi Arabia',24.6,45.1],['UAE',24.2,54.3],['Qatar',25.3,51.2],['Kuwait',29.3,47.5],['Oman',21.5,57.0]].forEach(([label,lat,lng])=>{
+      L.marker([lat,lng],{interactive:false,icon:L.divIcon({className:'regionLabel',iconSize:[150,24],iconAnchor:[75,12],html:`<span>${label}</span>`})}).addTo(iranMap);
+    });
+    /* Strait of Hormuz: always labeled, key chokepoint. */
+    L.circle([26.56,56.25],{radius:65000,color:'#ff2d2d',weight:2,fillColor:'#ff2d2d',fillOpacity:.12}).addTo(iranMap);
+    L.marker([26.56,56.25],{interactive:false,icon:L.divIcon({className:'hormuzLabel',iconSize:[190,30],iconAnchor:[95,42],html:'<span>🌊 Strait of Hormuz</span>'})}).addTo(iranMap);
+    /* USA attacked from the sea (22 Jun 2025 submarine Tomahawks at Isfahan):
+       marker sits in the sea, exact spot was not disclosed. */
+    iranSeaMarker=L.marker([22.6,59.8],{interactive:false,icon:L.divIcon({className:'usaSeaLabel',iconSize:[230,64],iconAnchor:[115,32],
+      html:'<span>🚀 🇺🇸 USA — attack from the sea<br><small>submarine missiles · 22 Jun 2025 · exact spot not disclosed</small></span>'})}).addTo(iranMap);
     iranMarkers=IRAN_EVENTS.map(ev=>{
       const icon=L.divIcon({className:'iranEventIcon',iconSize:[150,84],iconAnchor:[75,72],
         html:`<span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
@@ -858,7 +875,7 @@ async function openIranMap(){
       iranTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;iranStop();} iranSetTime(frac); },50);
     };
     iranMap.fitBounds(bounds);
-    iranMap.on('zoomend',()=>{ if(iranMap.getZoom()<=5) closeIranMap(); });
+    iranMap.on('zoomend',()=>{ if(iranMap.getZoom()<=4) closeIranMap(); });
   }
   iranSetTime($('iranScrub').value/1000);
   setTimeout(()=>iranMap.invalidateSize(),60);
@@ -988,6 +1005,9 @@ const HISTORY_CONFLICTS=[
  {country:'cuba',name:'US attack on Cuba',from:'2026-01-01',to:'2026-12-31'}
 ];
 function sortedEvents(c){ return [...c.events].sort((a,b)=>b.date.localeCompare(a.date)); }
+function historyEventButton(c,ev,showCountry){
+  return `<button class="historyEvent" type="button" data-history-country="${c.id}" data-history-date="${ev.date}" data-history-city="${ev.city}"><span class="hDate">${ev.date}</span>${showCountry?`<span class="hCountry">${c.name}</span>`:''}<span>${ev.icon} ${ev.city} — ${ev.label}</span></button>`;
+}
 function renderHistory(){
   $('historyByCountry').classList.toggle('active',historyMode==='country');
   $('historyByEra').classList.toggle('active',historyMode==='era');
