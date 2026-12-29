@@ -462,41 +462,67 @@ function capColor(f){
   if(kind === 'denmark') return 'rgba(200,16,46,0.78)';
   if(kind === 'eu') return 'rgba(0,51,153,0.72)';
   if(kind === 'nato') return 'rgba(0,33,71,0.82)';
-  return 'rgba(10,42,67,0.72)'; /* main pressurer is NOT filled, border only */
+  return 'rgba(10,42,67,0.72)'; /* pressurers are NOT filled, gold border only; focus alone has gold fill */
+}
+/* Every pressuring country gets a gold border (Bo, 29 Dec 2026), not
+   only the main one: Cuba is pressured by USA, Russia, China and
+   EU/Mexico, so all their borders are gold. Thickness/intensity scale
+   with percentage; the focus country stays distinct with gold FILL. */
+function pressurerBorders(){
+  const map = new Map();
+  for(const [id,pct] of sortedValues()){
+    const actor = ACTORS[id]; if(!actor) continue;
+    const group = !!actor.group;
+    for(const name of actorCountries(actor)){
+      if(name === scenario().country) continue;
+      const prev = map.get(name);
+      if(!prev || pct > prev.pct) map.set(name, { pct, group });
+    }
+  }
+  return map;
+}
+function goldBorderStyle(pct, group){
+  const t = Math.sqrt(Math.max(0, Math.min(100, pct))) / 10; /* 0..1 */
+  return {
+    stroke: (0.17 + t * 0.32) * (group ? 0.62 : 1),
+    color: `rgba(255,215,0,${(0.58 + t * 0.42).toFixed(2)})`
+  };
 }
 function strokeColor(f){
   const name = countryName(f);
   if(name === scenario().country) return '#ffd700';
-  const main = ACTORS[mainActor()];
-  if(main && main.country && main.country === name) return '#ffd700';
+  const p = pressurerBorders().get(name);
+  if(p) return goldBorderStyle(p.pct, p.group).color;
   return 'rgba(0,240,255,0.55)';
 }
 
-/* Thick border lines drawn as paths: gold focus border, and main pressurer
-   emphasis as border line only (whole country is never colored). */
-function borderPaths(names, stroke){
-  const wanted = new Set(names), paths = [];
+/* Thick border lines drawn as paths: gold focus border, and gold border
+   for EVERY pressuring country (whole pressurer country never filled). */
+function borderPaths(entries){
+  const wanted = new Map(entries.map(e => [e.name, e])), paths = [];
   for(const f of countries){
-    if(!wanted.has(countryName(f))) continue;
+    const entry = wanted.get(countryName(f));
+    if(!entry) continue;
     const g = f.geometry; if(!g) continue;
     const polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
     for(const poly of polys) for(const ring of poly){
       if(ring.length > 2){
         const step = Math.max(1, Math.ceil(ring.length / 500));
-        paths.push({ coords:ring.filter((_,i) => i % step === 0).map(([lng,lat]) => [lat,lng]), stroke });
+        paths.push({ coords:ring.filter((_,i) => i % step === 0).map(([lng,lat]) => [lat,lng]), stroke:entry.stroke, color:entry.color });
       }
     }
   }
   return paths;
 }
 function renderBorders(){
-  /* Gold focus border + main pressurer emphasis as border line only.
-     Group actors (EU/NATO) never outline all member borders.
+  /* Gold focus border (focus also gold-filled, so it stays distinct) +
+     gold border for every pressurer, thicker/brighter with percentage.
+     Group actors (EU/NATO) outline member borders thinner.
      Paths layer is borders only; pressure arcs animate themselves. */
-  const main = ACTORS[mainActor()];
-  const paths = borderPaths([scenario().country], 0.34);
-  if(main && main.country && main.country !== scenario().country)
-    paths.push(...borderPaths([main.country], 0.46));
+  const entries = [{ name:scenario().country, stroke:0.34, color:'#ffd700' }];
+  for(const [name,p] of pressurerBorders())
+    entries.push({ name, ...goldBorderStyle(p.pct, p.group) });
+  const paths = borderPaths(entries);
   globe.pathsData([...paths, ...currentFlowPaths])
     .pathPoints(d => d.coords)
     .pathPointLat(pt => pt[0]).pathPointLng(pt => pt[1])
