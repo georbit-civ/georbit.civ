@@ -491,8 +491,7 @@ function borderPaths(names, stroke){
 function renderBorders(){
   /* Gold focus border + main pressurer emphasis as border line only.
      Group actors (EU/NATO) never outline all member borders.
-     The same paths layer carries the animated pressure flow that runs
-     over each solid arc toward the focus country. */
+     Paths layer is borders only; pressure arcs animate themselves. */
   const main = ACTORS[mainActor()];
   const paths = borderPaths([scenario().country], 0.34);
   if(main && main.country && main.country !== scenario().country)
@@ -529,7 +528,7 @@ function arcStrokeWidth(d){
      gently (square root, hard cap) so a short high-percentage arc like
      USA 82% -> Cuba never becomes a huge ribbon crossing borders, while
      Denmark 30% -> Greenland keeps its nice thinner look. */
-  const base = Math.min(0.72, 0.16 + Math.sqrt(d.pct) / 16);
+  const base = Math.min(0.9, 0.22 + Math.sqrt(d.pct) / 13);
   const zoomThin = Math.pow(Math.max(0.10, Math.min(1, altitude / 1.35)), 1.35);
   return Math.max(0.035, base * zoomThin);
 }
@@ -545,39 +544,6 @@ function arcAltitudeFor(a, sc, pct){
   const distDeg = 2 * Math.asin(Math.min(1, Math.sqrt(h))) / rad;
   return Math.min(0.34, 0.10 + distDeg / 300 + pct / 3000);
 }
-/* Animated pressure flow: a bright moving dash stream running over the
-   solid flag-color arc, from the pressuring capital toward the focus
-   country — pressure visibly filling in that direction. No traveling
-   balls, no wave. Geometry follows the same great circle and altitude
-   profile as the arc, lifted just above it so it never sinks. */
-function flowPathFor(a, sc, pct, arcAlt){
-  const rad = Math.PI / 180;
-  const toVec = ([lat,lng]) => [
-    Math.cos(lat*rad) * Math.cos(lng*rad),
-    Math.cos(lat*rad) * Math.sin(lng*rad),
-    Math.sin(lat*rad)
-  ];
-  const v1 = toVec(a.capital), v2 = toVec(sc.capital);
-  const dot = Math.max(-1, Math.min(1, v1[0]*v2[0] + v1[1]*v2[1] + v1[2]*v2[2]));
-  const omega = Math.acos(dot), sinO = Math.sin(omega) || 1e-6;
-  const coords = [], steps = 72;
-  for(let i = 0; i <= steps; i++){
-    const t = i / steps;
-    const k1 = Math.sin((1 - t) * omega) / sinO, k2 = Math.sin(t * omega) / sinO;
-    const x = k1*v1[0] + k2*v2[0], y = k1*v1[1] + k2*v2[1], z = k1*v1[2] + k2*v2[2];
-    const lat = Math.asin(Math.max(-1, Math.min(1, z))) / rad;
-    const lng = Math.atan2(y, x) / rad;
-    const alt = 0.055 + Math.sin(Math.PI * t) * arcAlt;
-    coords.push([lat, lng, alt]);
-  }
-  return {
-    coords, pct,
-    color: a.wave || '#ffffff',
-    stroke: Math.max(0.16, Math.min(0.5, 0.14 + Math.sqrt(pct) / 22)),
-    dashLength: 0.16, dashGap: 0.10,
-    dashAnimateTime: Math.max(900, 2200 - pct * 12)
-  };
-}
 function renderArcs(){
   const sc = scenario(), vals = sortedValues(), main = mainActor();
   currentArcs = vals.map(([id,pct]) => {
@@ -589,20 +555,22 @@ function renderArcs(){
       altitude:arcAltitudeFor(a, sc, pct)
     };
   });
+  /* ONE animated pressure line per arc (Bo, 29 Dec 2026): no static
+     underlay plus thin overlay. The thick flag-color arc itself is the
+     moving flow filling toward the focus country; stronger percentage
+     = thicker and faster. */
   globe.arcsData(currentArcs)
     .arcColor(d => d.color)
     .arcStroke(arcStrokeWidth)
     .arcAltitude(d => d.altitude)
-    .arcDashLength(1).arcDashGap(0) /* solid flag-color base arc stays solid */
-    .arcDashAnimateTime(0);
-  /* Dynamic pressure: moving flow over the solid arc toward the focus. */
-  currentFlowPaths = vals.map(([id,pct]) =>
-    flowPathFor(ACTORS[id], sc, pct, arcAltitudeFor(ACTORS[id], sc, pct)));
+    .arcDashLength(0.24).arcDashGap(0.07)
+    .arcDashAnimateTime(d => Math.max(700, 1800 - d.pct * 14));
+  currentFlowPaths = [];
   renderBorders();
 
   /* Red epicenter rings expanding from the pressuring capital, Civ VI
      style -- the version Bo saw and liked. Bigger percentage = wider,
-     faster rings; main pressurer widest. Solid flag-color arcs above
+     faster rings; main pressurer widest. Animated flag-color arcs above
      carry the direction to the focus country. */
   if(globe.pointsData) globe.pointsData([]);
   const rings = vals.map(([id,pct]) => {
