@@ -637,7 +637,7 @@ function updateStrikeMarker(){
 }
 
 /* Cuba zoom hologram map (Bo, 29 Dec 2026): detailed cities/roads/rail
-   only when zoomed close to Cuba. Leaflet + CARTO dark tiles are lazy
+   only when zoomed close to Cuba. Leaflet + OpenStreetMap tiles are lazy
    loaded on first close zoom, so the planet carries no extra weight.
    Zooming the map out past Cuba (or Back button) returns to globe. */
 function loadCubaMapLib(){
@@ -663,9 +663,9 @@ async function openCubaMap(){
     const bounds = L.latLngBounds([19.7,-85.2],[23.5,-73.9]);
     cubaMap = L.map('cubaMap',{ zoomControl:true, minZoom:6, maxZoom:15,
       maxBounds:bounds.pad(0.35), maxBoundsViscosity:0.85, worldCopyJump:false });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
-      maxZoom:19, subdomains:'abcd',
-      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
     }).addTo(cubaMap);
     const cuba = countries.find(f=>countryName(f)==='Cuba');
     if(cuba) L.geoJSON(cuba,{ style:{ color:'#ffd700', weight:3, opacity:1,

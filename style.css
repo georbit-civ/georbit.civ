@@ -102,8 +102,8 @@ button.active{box-shadow:0 0 14px rgba(0,240,255,.35)}
 /* Cuba zoom hologram map: lazy layer, only on close zoom to Cuba */
 #cubaMapWrap{position:fixed;inset:0;z-index:5;background:#010308}
 #cubaMapWrap[hidden]{display:none}
-#cubaMap{position:absolute;inset:0;background:#02101d;filter:saturate(1.15) hue-rotate(8deg) brightness(1.08)}
-#cubaMap .leaflet-tile{filter:invert(0) sepia(.25) hue-rotate(155deg) saturate(2.2) brightness(.82) contrast(1.12)}
+#cubaMap{position:absolute;inset:0;background:#02101d}
+#cubaMap .leaflet-tile{filter:invert(1) hue-rotate(180deg) saturate(.75) brightness(.92) contrast(.92)}
 #cubaMapBar{position:absolute;left:14px;right:14px;bottom:104px;z-index:600;display:flex;gap:14px;align-items:center;justify-content:space-between;padding:9px 13px;color:#fff;font-size:13px}
 #cubaMapBar strong{color:var(--gold);letter-spacing:1.5px;white-space:nowrap}
 #cubaMapBar a{color:#7df9ff}
