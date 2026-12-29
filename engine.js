@@ -376,6 +376,7 @@ const $ = id => document.getElementById(id);
 let globe, countries = [], focusId = 'cuba' /* Cuba is the latest news: front-page default focus (Bo, 28 Dec 2026) */, customFocus = null, tabId = 'total';
 let altitude = 1.35, idleTimer = null, currentArcs = [], currentFlowPaths = [], zoomTimer = null;
 let strikeEl = null, strikeClose = null; /* Cuba marker zoom state */
+let cubaMap = null, cubaMapLoading = null, cubaMapOpen = false;
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -635,6 +636,62 @@ function updateStrikeMarker(){
     : `<a class="strikeMarker" href="https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/" target="_blank" rel="noopener noreferrer" title="Source: Reuters, 28 Dec 2026"><span class="strikeExplosion">💥</span>${label}</a>`;
 }
 
+/* Cuba zoom hologram map (Bo, 29 Dec 2026): detailed cities/roads/rail
+   only when zoomed close to Cuba. Leaflet + CARTO dark tiles are lazy
+   loaded on first close zoom, so the planet carries no extra weight.
+   Zooming the map out past Cuba (or Back button) returns to globe. */
+function loadCubaMapLib(){
+  if(window.L) return Promise.resolve();
+  if(cubaMapLoading) return cubaMapLoading;
+  cubaMapLoading = new Promise((resolve,reject)=>{
+    const css=document.createElement('link'); css.rel='stylesheet';
+    css.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+    document.head.appendChild(css);
+    const js=document.createElement('script');
+    js.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+    js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
+  });
+  return cubaMapLoading;
+}
+async function openCubaMap(){
+  if(cubaMapOpen || focusId!=='cuba' || customFocus) return;
+  cubaMapOpen = true;
+  try{ await loadCubaMapLib(); }catch(e){ cubaMapOpen=false; return; }
+  if(focusId!=='cuba'){ cubaMapOpen=false; return; }
+  $('cubaMapWrap').hidden = false;
+  if(!cubaMap){
+    const bounds = L.latLngBounds([19.7,-85.2],[23.5,-73.9]);
+    cubaMap = L.map('cubaMap',{ zoomControl:true, minZoom:6, maxZoom:15,
+      maxBounds:bounds.pad(0.35), maxBoundsViscosity:0.85, worldCopyJump:false });
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+      maxZoom:19, subdomains:'abcd',
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+    }).addTo(cubaMap);
+    const cuba = countries.find(f=>countryName(f)==='Cuba');
+    if(cuba) L.geoJSON(cuba,{ style:{ color:'#ffd700', weight:3, opacity:1,
+      fillColor:'#ffd700', fillOpacity:0.10 } }).addTo(cubaMap);
+    const icon = L.divIcon({ className:'cubaStrikeIcon', iconSize:[190,96], iconAnchor:[95,82],
+      html:'<span class="plane">✈</span><span class="boom">💥</span><span class="tag">Port of Havana · 28 Dec 2026</span>' });
+    L.marker([23.11,-82.37],{ icon, interactive:false }).addTo(cubaMap);
+    cubaMap.fitBounds(bounds);
+    cubaMap.on('zoomend',()=>{ if(cubaMap.getZoom()<=6) closeCubaMap(); });
+  }
+  setTimeout(()=>cubaMap.invalidateSize(),60);
+  wakeUI();
+}
+function closeCubaMap(){
+  if(!cubaMapOpen) return;
+  cubaMapOpen = false;
+  $('cubaMapWrap').hidden = true;
+  altitude = 1.0;
+  globe.pointOfView({lat:24,lng:-79,altitude:1.0},0);
+  updateStrikeMarker(); wakeUI();
+}
+function maybeCubaMap(){
+  if(focusId==='cuba' && !customFocus && altitude < 0.62) openCubaMap();
+  else if(cubaMapOpen && focusId!=='cuba') closeCubaMap();
+}
+
 function renderBadges(){
   const sc = scenario(), vals = sortedValues(), main = mainActor();
   const pressurerCountries = new Set();
@@ -696,6 +753,7 @@ function renderTabs(){
 }
 
 function setFocus(id, move = true){
+  if(id!=='cuba' && cubaMapOpen) closeCubaMap();
   focusId = id; customFocus = null;
   const sc = SCENARIOS[id];
   $('question').textContent = sc.question;
@@ -786,7 +844,7 @@ async function init(){
   $('globe').addEventListener('pointerdown', () => { controls.autoRotate = false; wakeUI(); }, { passive:true });
   globe.onZoom(pov => {
     altitude = pov.altitude;
-    updateStrikeMarker();
+    updateStrikeMarker(); maybeCubaMap();
     /* Badges shrink gracefully on zoom but stay readable. */
     const s = Math.max(0.68, Math.min(1.15, 0.55 + altitude * 0.3));
     document.documentElement.style.setProperty('--badge-scale', s.toFixed(2));
@@ -822,6 +880,7 @@ async function init(){
   wakeUI();
   ['mousemove','touchstart','click'].forEach(ev =>
     window.addEventListener(ev, wakeUI, { passive:true }));
+  $('cubaMapClose').onclick = () => closeCubaMap();
   $('hideBtn').onclick = e => { e.stopPropagation(); document.body.classList.add('ui-hidden'); };
   document.querySelectorAll('[data-focus]').forEach(b =>
     b.onclick = () => { setFocus(b.dataset.focus); wakeUI(); });

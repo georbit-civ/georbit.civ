@@ -98,3 +98,21 @@ button.active{box-shadow:0 0 14px rgba(0,240,255,.35)}
 .strikeMarker small{color:#ffb3b3;font-weight:400;font-size:11px}
 .strikeExplosion{font-size:30px;line-height:1;flex:none;filter:drop-shadow(0 0 8px rgba(255,120,0,.95))}
 .strikePlane{font-size:34px;line-height:1;color:#fff;filter:drop-shadow(0 0 7px rgba(125,211,252,.95));transform:rotate(45deg)}
+
+/* Cuba zoom hologram map: lazy layer, only on close zoom to Cuba */
+#cubaMapWrap{position:fixed;inset:0;z-index:5;background:#010308}
+#cubaMapWrap[hidden]{display:none}
+#cubaMap{position:absolute;inset:0;background:#02101d;filter:saturate(1.15) hue-rotate(8deg) brightness(1.08)}
+#cubaMap .leaflet-tile{filter:invert(0) sepia(.25) hue-rotate(155deg) saturate(2.2) brightness(.82) contrast(1.12)}
+#cubaMapBar{position:absolute;left:14px;right:14px;bottom:104px;z-index:600;display:flex;gap:14px;align-items:center;justify-content:space-between;padding:9px 13px;color:#fff;font-size:13px}
+#cubaMapBar strong{color:var(--gold);letter-spacing:1.5px;white-space:nowrap}
+#cubaMapBar a{color:#7df9ff}
+#cubaMapClose{white-space:nowrap;border-color:var(--gold);color:#fff7cc}
+.cubaStrikeIcon{background:transparent;border:none;text-align:center;pointer-events:none}
+.cubaStrikeIcon .plane{display:block;font-size:34px;line-height:1;color:#fff;transform:rotate(45deg);filter:drop-shadow(0 0 7px rgba(125,211,252,.95))}
+.cubaStrikeIcon .boom{display:block;font-size:40px;line-height:1;filter:drop-shadow(0 0 10px rgba(255,120,0,.95))}
+.cubaStrikeIcon .tag{display:inline-block;margin-top:3px;background:rgba(60,0,0,.92);border:2px solid #ff2d2d;border-radius:9px;padding:5px 9px;color:#fff;font:700 12px ui-monospace,monospace;white-space:nowrap;box-shadow:0 0 20px rgba(255,45,45,.75)}
+.leaflet-control-attribution{background:rgba(3,12,24,.82)!important;color:#9fc6da!important;font-size:10px!important}
+.leaflet-control-attribution a{color:#7df9ff!important}
+.leaflet-bar a{background:#0b2134!important;color:#dbfaff!important;border-color:rgba(0,240,255,.4)!important}
+@media(max-width:760px){#cubaMapBar{left:8px;right:8px;bottom:96px;flex-wrap:wrap;font-size:11px;gap:7px}}
