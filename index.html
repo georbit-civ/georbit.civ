@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GEORBIT — Orbital Influence Scanner</title>
-<link rel="stylesheet" href="style.css?v=20261229-hide-hud-map">
+<link rel="stylesheet" href="style.css?v=20261229-branches">
 <script defer src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
-<script defer src="engine.js?v=20261229-hide-hud-map"></script>
+<script defer src="engine.js?v=20261229-branches"></script>
 </head>
 <body>
 <div id="globe" aria-label="Interactive globe"></div>
@@ -47,9 +47,12 @@
 <header id="hudTop" class="glass ui">
   <div class="brand"><strong>GEORBIT</strong><small>ORBITAL INFLUENCE SCANNER</small></div>
   <h1 id="question">Who is pressuring Cuba?</h1>
+  <nav class="branchSwitch" role="group" aria-label="Branch">
+    <button id="branchPressure" type="button" class="active" aria-pressed="true">🌍 PRESSURE</button>
+    <button id="branchHistory" type="button" aria-pressed="false">🏛️ HISTORY</button>
+  </nav>
   <div class="focusSwitch" role="group" aria-label="Menus">
     <button id="menuBtn" type="button" aria-expanded="false">☰ Choose a country</button>
-    <button id="viewsBtn" type="button" aria-expanded="false">◐ Views</button>
     <button id="hideBtn" type="button">Hide UI</button>
   </div>
 </header>
@@ -69,21 +72,15 @@
   <input id="menuSearch" type="search" placeholder="Choose a country…" aria-label="Choose a country" autocomplete="off">
   <div id="menuList"></div>
 </aside>
-<aside id="viewsMenu" class="glass ui" hidden aria-label="Views">
-  <div class="menuHead"><strong>Views</strong><button id="viewsClose" type="button" aria-label="Close views menu">✕</button></div>
-  <button class="menuItem viewItem active" id="viewGlobal" type="button">🌍 Global Country Pressure<small>now</small></button>
-  <button class="menuItem viewItem" id="viewHistory" type="button">🏛️ History<small>by country · by date</small></button>
-  <div id="historyPanel" hidden>
-    <div class="historyTabs" role="tablist" aria-label="History browse">
-      <button id="historyByCountry" type="button" class="active">By country</button>
-      <button id="historyByDate" type="button">By date</button>
-    </div>
-    <div id="historyList" aria-label="History events"></div>
+<aside id="historyMenu" class="glass ui" hidden aria-label="History">
+  <div class="menuHead"><strong>🏛️ History</strong><button id="historyClose" type="button" aria-label="Close history">✕</button></div>
+  <div class="historyTabs" role="tablist" aria-label="History browse">
+    <button id="historyByCountry" type="button" class="active">By country</button>
+    <button id="historyByEra" type="button">Choose an era</button>
   </div>
+  <div id="historyList" aria-label="History conflicts"></div>
   <div class="menuSection">Coming later</div>
-  <button class="menuItem viewItem" type="button" disabled>🕊️ Religion<small>later</small></button>
-  <button class="menuItem viewItem" type="button" disabled>🎭 Culture<small>later</small></button>
-  <button class="menuItem viewItem" type="button" disabled>🌱 Ecology<small>later</small></button>
+  <div class="comingLater">🕊️ Religion · 🎭 Culture · 🌱 Ecology</div>
 </aside>
 <nav id="tabs" class="glass ui" aria-label="Pressure type"></nav>
 <div id="hint" class="glass ui">Click any country and see who is pressuring it.</div>

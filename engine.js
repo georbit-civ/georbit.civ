@@ -962,12 +962,9 @@ function maybeIsraelMap(){
 }
 
 
-/* History browse by country and by date (Bo, 29 Dec 2026): too much
-   history for one list, so Views -> History splits it. By country shows
-   each timeline with its events; By date shows every event in one
-   chronological list. Clicking an event opens that country's detailed
-   map at that event. Iraq stays History-only; Cuba/Iran/Israel keep
-   their influence double-click. */
+/* History branch (Bo, 29 Dec 2026): By country (countries only, then
+   latest timeline + events newest->oldest) or Choose an era (era ->
+   conflicts in that era). No listing everything at once. */
 const CUBA_EVENTS=[
  {date:'2026-12-28',lat:23.11,lng:-82.37,icon:'💥',city:'Port of Havana',label:'US attack on military facility and naval shipyard',src:'https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/',srcName:'Reuters'}
 ];
@@ -977,24 +974,53 @@ const HISTORY_COUNTRIES=[
  {id:'israel',name:'Israel',flag:'🇮🇱',events:ISRAEL_EVENTS},
  {id:'cuba',name:'Cuba',flag:'🇨🇺',events:CUBA_EVENTS}
 ];
-let historyMode='country';
-function historyEventButton(c,ev,showCountry){
-  return `<button class="historyEvent" type="button" data-history-country="${c.id}" data-history-date="${ev.date}" data-history-city="${ev.city.replace(/"/g,'&quot;')}"><span class="hDate">${ev.date}</span>${showCountry?`<span class="hCountry">${c.flag} ${c.name}</span>`:''}<span>${ev.icon} <b>${ev.city}</b> — ${ev.label}</span></button>`;
-}
+let historyMode='country', historyCountry=null, historyEra=null;
+const HISTORY_ERAS=[
+ {id:'2000s',name:'2000s',from:'2000-01-01',to:'2009-12-31'},
+ {id:'2010s',name:'2010s',from:'2010-01-01',to:'2019-12-31'},
+ {id:'2020s',name:'2020s',from:'2020-01-01',to:'2029-12-31'}
+];
+const HISTORY_CONFLICTS=[
+ {country:'iraq',name:'Iraq War',from:'2003-01-01',to:'2011-12-31'},
+ {country:'iraq',name:'War against ISIS in Iraq',from:'2014-01-01',to:'2017-12-31'},
+ {country:'israel',name:'Israel — Gaza & Lebanon war',from:'2023-01-01',to:'2026-12-31'},
+ {country:'iran',name:'Iran — Israel & USA conflict',from:'2024-01-01',to:'2026-12-31'},
+ {country:'cuba',name:'US attack on Cuba',from:'2026-01-01',to:'2026-12-31'}
+];
+function sortedEvents(c){ return [...c.events].sort((a,b)=>b.date.localeCompare(a.date)); }
 function renderHistory(){
   $('historyByCountry').classList.toggle('active',historyMode==='country');
-  $('historyByDate').classList.toggle('active',historyMode==='date');
+  $('historyByEra').classList.toggle('active',historyMode==='era');
   if(historyMode==='country'){
-    $('historyList').innerHTML=HISTORY_COUNTRIES.map(c=>
-      `<div class="historyCountry"><button type="button" data-history-open="${c.id}">${c.flag} ${c.name}<small>${c.events.length} events · ${c.events[0].date.slice(0,4)}–${c.events[c.events.length-1].date.slice(0,4)}</small></button>`+
-      c.events.map(ev=>historyEventButton(c,ev,false)).join('')+'</div>').join('');
+    /* Countries only first — no event metež. Selected country expands
+       below with events newest -> oldest. */
+    $('historyList').innerHTML=HISTORY_COUNTRIES.map(c=>{
+      const evs=sortedEvents(c), open=historyCountry===c.id;
+      return `<div class="historyCountry"><button type="button" data-history-open="${c.id}" aria-expanded="${open}">${c.flag} ${c.name}<small>${evs.length} events · latest ${evs[0].date}</small></button>`+
+        (open?evs.map(ev=>historyEventButton(c,ev,false)).join(''):'')+'</div>';
+    }).join('');
+  }else if(!historyEra){
+    $('historyList').innerHTML='<div class="historyPrompt">Choose an era</div>'+HISTORY_ERAS.map(era=>{
+      const n=HISTORY_CONFLICTS.filter(x=>x.from<=era.to && x.to>=era.from).length;
+      return `<button class="historyEra" type="button" data-history-era="${era.id}">${era.name}<small>${n} conflicts</small></button>`;
+    }).join('');
   }else{
-    const all=HISTORY_COUNTRIES.flatMap(c=>c.events.map(ev=>({c,ev})))
-      .sort((a,b)=>a.ev.date.localeCompare(b.ev.date));
-    $('historyList').innerHTML=all.map(({c,ev})=>historyEventButton(c,ev,true)).join('');
+    const era=HISTORY_ERAS.find(x=>x.id===historyEra);
+    const conflicts=HISTORY_CONFLICTS.filter(x=>x.from<=era.to && x.to>=era.from);
+    $('historyList').innerHTML=`<button class="historyBack" type="button" data-history-eras>← Choose an era</button><div class="historyPrompt">${era.name} conflicts</div>`+
+      conflicts.map((x,i)=>{const c=HISTORY_COUNTRIES.find(y=>y.id===x.country);
+        return `<button class="historyEra" type="button" data-history-conflict="${i}">${c.flag} ${x.name}<small>${x.from.slice(0,4)}–${x.to.slice(0,4)}</small></button>`;}).join('');
+    $('historyList').querySelector('[data-history-eras]').onclick=()=>{historyEra=null;renderHistory();wakeUI();};
+    $('historyList').querySelectorAll('[data-history-conflict]').forEach(b=>b.onclick=()=>{
+      const x=conflicts[+b.dataset.historyConflict], c=HISTORY_COUNTRIES.find(y=>y.id===x.country);
+      const ev=[...c.events].filter(e=>e.date>=x.from&&e.date<=x.to).sort((a,b)=>a.date.localeCompare(b.date))[0];
+      if(ev) openHistoryEvent(c.id,ev);
+    });
   }
   $('historyList').querySelectorAll('[data-history-open]').forEach(b=>
     b.onclick=()=>openHistoryCountry(b.dataset.historyOpen));
+  $('historyList').querySelectorAll('[data-history-era]').forEach(b=>
+    b.onclick=()=>{historyEra=b.dataset.historyEra;renderHistory();wakeUI();});
   $('historyList').querySelectorAll('[data-history-country]').forEach(b=>
     b.onclick=()=>{
       const c=HISTORY_COUNTRIES.find(x=>x.id===b.dataset.historyCountry);
@@ -1004,12 +1030,13 @@ function renderHistory(){
 }
 async function openHistoryCountry(id){
   const c=HISTORY_COUNTRIES.find(x=>x.id===id);
-  if(c) openHistoryEvent(id,c.events[0]);
+  if(!c) return;
+  historyCountry=id; renderHistory(); /* expanded list waits below, newest first */
+  openHistoryEvent(id,sortedEvents(c)[0]); /* opens latest conflict timeline */
 }
 async function openHistoryEvent(id,ev){
-  currentView='history';
-  $('viewHistory').classList.add('active'); $('viewGlobal').classList.remove('active');
-  closeViews(); setFocus(id);
+  setBranch('history',false); setFocus(id);
+  $('question').textContent='History — who, where, when?';
   if(id==='iraq'){
     await openIraqMap();
     iraqStop(); iraqSetTime((Date.parse(ev.date)-iraqT0)/(iraqT1-iraqT0));
@@ -1126,18 +1153,24 @@ function setCustomFocus(name, center){
    Greenland/Cuba have a confirmed pressure scenario, others show the plain
    following message. */
 function closeMenu(){ $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded','false'); }
-function closeViews(){ $('viewsMenu').hidden = true; $('viewsBtn').setAttribute('aria-expanded','false'); }
+function closeHistory(){ $('historyMenu').hidden = true; }
 function toggleMenu(){
   const m = $('menu'); const open = m.hidden;
-  closeViews(); m.hidden = !open;
+  m.hidden = !open;
   $('menuBtn').setAttribute('aria-expanded', String(open));
   if(open) $('menuSearch').focus();
   wakeUI();
 }
-function toggleViews(){
-  const m = $('viewsMenu'); const open = m.hidden;
-  closeMenu(); m.hidden = !open;
-  $('viewsBtn').setAttribute('aria-expanded', String(open));
+function setBranch(branch,render=true){
+  currentView = branch==='history' ? 'history' : 'global';
+  document.body.classList.toggle('branch-history',branch==='history');
+  $('branchPressure').classList.toggle('active',branch==='pressure');
+  $('branchHistory').classList.toggle('active',branch==='history');
+  $('branchPressure').setAttribute('aria-pressed',String(branch==='pressure'));
+  $('branchHistory').setAttribute('aria-pressed',String(branch==='history'));
+  $('historyMenu').hidden = branch!=='history';
+  if(branch==='history'){ closeMenu(); closeIraqMap(); $('question').textContent='History — pick a country or an era'; if(render) renderHistory(); }
+  else { const sc=SCENARIOS[focusId]; if(sc && !customFocus) $('question').textContent=sc.question; }
   wakeUI();
 }
 function renderMenu(filter = ''){
@@ -1171,7 +1204,7 @@ function renderMenu(filter = ''){
 function wakeUI(){
   document.body.classList.remove('ui-hidden');
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { if(!$('menu').hidden || !$('viewsMenu').hidden) wakeUI(); else document.body.classList.add('ui-hidden'); }, 6000);
+  idleTimer = setTimeout(() => { if(!$('menu').hidden || !$('historyMenu').hidden) wakeUI(); else document.body.classList.add('ui-hidden'); }, 6000);
 }
 
 async function init(){
@@ -1236,20 +1269,11 @@ async function init(){
   renderMenu();
   $('menuBtn').onclick = e => { e.stopPropagation(); toggleMenu(); };
   $('menuClose').onclick = () => { closeMenu(); wakeUI(); };
-  $('viewsBtn').onclick = e => { e.stopPropagation(); toggleViews(); };
-  $('viewsClose').onclick = () => { closeViews(); wakeUI(); };
-  $('viewGlobal').onclick = () => {
-    currentView='global'; closeIraqMap(); $('historyPanel').hidden=true;
-    $('viewGlobal').classList.add('active'); $('viewHistory').classList.remove('active');
-    closeViews(); wakeUI();
-  };
-  $('viewHistory').onclick = () => {
-    currentView='history';
-    $('viewHistory').classList.add('active'); $('viewGlobal').classList.remove('active');
-    $('historyPanel').hidden=false; renderHistory(); wakeUI();
-  };
+  $('branchPressure').onclick = () => setBranch('pressure');
+  $('branchHistory').onclick = () => setBranch('history');
+  $('historyClose').onclick = () => setBranch('pressure');
   $('historyByCountry').onclick = () => { historyMode='country'; renderHistory(); wakeUI(); };
-  $('historyByDate').onclick = () => { historyMode='date'; renderHistory(); wakeUI(); };
+  $('historyByEra').onclick = () => { historyMode='era'; historyEra=null; renderHistory(); wakeUI(); };
   $('menuSearch').addEventListener('input', e => { renderMenu(e.target.value); wakeUI(); });
   setFocus('cuba'); /* latest news opens the page */
   wakeUI();
