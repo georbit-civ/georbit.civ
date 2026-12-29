@@ -74,15 +74,19 @@ button.active{box-shadow:0 0 14px rgba(0,240,255,.35)}
 @keyframes breakingBlink{50%{opacity:.25}}
 #breakingItems{display:flex;flex:1;overflow-x:auto;scrollbar-width:none}
 #breakingItems::-webkit-scrollbar{display:none}
-#breakingItems button{flex:1;white-space:nowrap;background:transparent;border:none;border-left:1px solid rgba(255,255,255,.14);border-radius:0;color:#ffe9e9;font-size:13.5px;padding:8px 14px;text-align:left}
+.breakingItem{flex:1;display:flex;align-items:stretch;border-left:1px solid rgba(255,255,255,.14)}
+#breakingItems button{flex:1;white-space:nowrap;background:transparent;border:none;border-radius:0;color:#ffe9e9;font-size:13.5px;padding:8px 6px 8px 14px;text-align:left}
 #breakingItems button b{color:#ffd700;text-transform:uppercase;letter-spacing:.5px}
 #breakingItems button:hover,#breakingItems button.active{background:rgba(255,45,45,.22);box-shadow:none}
+.sourceLink{display:flex;align-items:center;white-space:nowrap;color:#7df9ff;font-size:11px;font-weight:700;letter-spacing:.4px;text-decoration:none;padding:8px 12px 8px 4px}
+.sourceLink:hover{text-decoration:underline;color:#fff}
 #tabs{top:122px}
 #menu,#viewsMenu{top:176px}
 @media(max-width:760px){
  #breakingBar{top:118px;left:8px;right:8px}
  #breakingLabel{font-size:11px;padding:7px 9px;letter-spacing:1px}
- #breakingItems button{font-size:12px;padding:7px 10px}
+ #breakingItems button{font-size:12px;padding:7px 4px 7px 10px}
+ .sourceLink{font-size:10px;padding:7px 10px 7px 2px}
  #tabs{top:162px}
  #menu,#viewsMenu{top:210px}
 }
