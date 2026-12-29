@@ -17,7 +17,6 @@ const ACTORS = {
   NATO:    { name:'NATO',    capital:[50.88,4.42],   flag:NATO_FLAG, colors:['#002147','#ffffff','#002147'], country:null, group:'nato', wave:'#7fd4ff' },
   China:   { name:'China',   capital:[39.90,116.40], flag:'https://flagcdn.com/w80/cn.png', colors:['#de2910','#ffde00','#de2910'], country:'China', wave:'#ffde00' },
   Russia:  { name:'Russia',  capital:[55.76,37.62],  flag:'https://flagcdn.com/w80/ru.png', colors:['#ffffff','#0039a6','#d52b1e'], country:'Russia', wave:'#ff4d4d' },
-  'EU/Mexico':{ name:'EU/Mexico', capital:[19.43,-99.13], flag:'https://flagcdn.com/w80/mx.png', colors:['#006847','#ffffff','#ce1126'], country:'Mexico', wave:'#2ee66b' },
   Ukraine: { name:"Ukraine", capital:[50.45, 30.52], flag:'https://flagcdn.com/w80/ua.png', colors:["#005bbb", "#ffd500", "#005bbb"], wave:"#ffd500", country:"Ukraine" },
   Taiwan: { name:"Taiwan", capital:[25.03, 121.56], flag:'https://flagcdn.com/w80/tw.png', colors:["#fe0000", "#000095", "#ffffff"], wave:"#fe0000", country:"Taiwan" },
   Iran: { name:"Iran", capital:[35.69, 51.39], flag:'https://flagcdn.com/w80/ir.png', colors:["#239f40", "#ffffff", "#da0000"], wave:"#da0000", country:"Iran" },
@@ -187,10 +186,10 @@ const SCENARIOS = {
     name:'Cuba', country:'Cuba', capital:[23.11,-82.37], view:{lat:26,lng:-78,altitude:1.35}, flag:'cu', highlight:true,
     question:'Who is pressuring Cuba?',
     values:{
-      total:     { USA:82, Russia:8, China:7, 'EU/Mexico':3 },
+      total:     { USA:82, Russia:8, China:7, EU:2, Mexico:1 },
       military:  { USA:94, Russia:4, China:2 },
-      economy:   { USA:72, China:13, Russia:9, 'EU/Mexico':6 },
-      diplomacy: { USA:58, China:20, Russia:16, 'EU/Mexico':6 }
+      economy:   { USA:72, China:13, Russia:9, EU:4, Mexico:2 },
+      diplomacy: { USA:58, China:20, Russia:16, EU:3, Mexico:3 }
     }
   },
   ukraine: { name:"Ukraine", country:"Ukraine", capital:[50.45, 30.52], view:{lat:49,lng:32,altitude:1.45}, flag:'ua', highlight:true, question:'Who is pressuring Ukraine?', values:{ total:{"Russia": 78, "EU": 12, "USA": 10}, military:{"Russia": 88, "NorthKorea": 7, "Belarus": 5}, economy:{"Russia": 45, "EU": 35, "USA": 20}, diplomacy:{"Russia": 55, "USA": 25, "EU": 20} } },
@@ -469,7 +468,7 @@ function capColor(f){
 }
 /* Every pressuring country gets a gold border (Bo, 29 Dec 2026), not
    only the main one: Cuba is pressured by USA, Russia, China and
-   EU/Mexico, so all their borders are gold. Thickness/intensity scale
+   EU and Mexico separately, so all their borders are gold. Thickness/intensity scale
    with percentage; the focus country stays distinct with gold FILL. */
 function pressurerBorders(){
   const map = new Map();
