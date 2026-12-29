@@ -91,13 +91,13 @@ button.active{box-shadow:0 0 14px rgba(0,240,255,.35)}
  #menu,#viewsMenu{top:234px}
 }
 
-/* Cuba strike marker: past event. Far = explosion only, close = static plane above explosion */
-.strikeMarker{transform:translate(-8%,-115%);display:flex;gap:8px;align-items:center;background:rgba(60,0,0,.92);border:2px solid #ff2d2d;border-radius:10px;padding:7px 11px;color:#fff;font:700 14px ui-monospace,monospace;text-decoration:none;white-space:nowrap;box-shadow:0 0 22px rgba(255,45,45,.75);pointer-events:auto}
-.strikeMarker.close{flex-direction:column;align-items:center;gap:2px}
-.strikeRow{display:flex;gap:8px;align-items:center}
-.strikeMarker small{color:#ffb3b3;font-weight:400;font-size:11px}
-.strikeExplosion{font-size:30px;line-height:1;flex:none;filter:drop-shadow(0 0 8px rgba(255,120,0,.95))}
-.strikePlane{font-size:34px;line-height:1;color:#fff;filter:drop-shadow(0 0 7px rgba(125,211,252,.95));transform:rotate(45deg)}
+/* Cuba attack marker: past event. Far = explosion only, close = static plane above explosion */
+.attackMarker{transform:translate(-8%,-115%);display:flex;gap:8px;align-items:center;background:rgba(60,0,0,.92);border:2px solid #ff2d2d;border-radius:10px;padding:7px 11px;color:#fff;font:700 14px ui-monospace,monospace;text-decoration:none;white-space:nowrap;box-shadow:0 0 22px rgba(255,45,45,.75);pointer-events:auto}
+.attackMarker.close{flex-direction:column;align-items:center;gap:2px}
+.attackRow{display:flex;gap:8px;align-items:center}
+.attackMarker small{color:#ffb3b3;font-weight:400;font-size:11px}
+.attackExplosion{font-size:30px;line-height:1;flex:none;filter:drop-shadow(0 0 8px rgba(255,120,0,.95))}
+.attackPlane{font-size:34px;line-height:1;color:#fff;filter:drop-shadow(0 0 7px rgba(125,211,252,.95));transform:rotate(45deg)}
 
 /* Cuba zoom hologram map: lazy layer, only on close zoom to Cuba */
 #cubaMapWrap{position:fixed;inset:0;z-index:5;background:#010308}
@@ -108,10 +108,10 @@ button.active{box-shadow:0 0 14px rgba(0,240,255,.35)}
 #cubaMapBar strong{color:var(--gold);letter-spacing:1.5px;white-space:nowrap}
 #cubaMapBar a{color:#7df9ff}
 #cubaMapClose{white-space:nowrap;border-color:var(--gold);color:#fff7cc}
-.cubaStrikeIcon{background:transparent;border:none;text-align:center;pointer-events:none}
-.cubaStrikeIcon .plane{display:block;font-size:34px;line-height:1;color:#fff;transform:rotate(45deg);filter:drop-shadow(0 0 7px rgba(125,211,252,.95))}
-.cubaStrikeIcon .boom{display:block;font-size:40px;line-height:1;filter:drop-shadow(0 0 10px rgba(255,120,0,.95))}
-.cubaStrikeIcon .tag{display:inline-block;margin-top:3px;background:rgba(60,0,0,.92);border:2px solid #ff2d2d;border-radius:9px;padding:5px 9px;color:#fff;font:700 12px ui-monospace,monospace;white-space:nowrap;box-shadow:0 0 20px rgba(255,45,45,.75)}
+.cubaAttackIcon{background:transparent;border:none;text-align:center;pointer-events:none}
+.cubaAttackIcon .plane{display:block;font-size:34px;line-height:1;color:#fff;transform:rotate(45deg);filter:drop-shadow(0 0 7px rgba(125,211,252,.95))}
+.cubaAttackIcon .boom{display:block;font-size:40px;line-height:1;filter:drop-shadow(0 0 10px rgba(255,120,0,.95))}
+.cubaAttackIcon .tag{display:inline-block;margin-top:3px;background:rgba(60,0,0,.92);border:2px solid #ff2d2d;border-radius:9px;padding:5px 9px;color:#fff;font:700 12px ui-monospace,monospace;white-space:nowrap;box-shadow:0 0 20px rgba(255,45,45,.75)}
 .leaflet-control-attribution{background:rgba(3,12,24,.82)!important;color:#9fc6da!important;font-size:10px!important}
 .leaflet-control-attribution a{color:#7df9ff!important}
 .leaflet-bar a{background:#0b2134!important;color:#dbfaff!important;border-color:rgba(0,240,255,.4)!important}
@@ -143,3 +143,32 @@ button.active{box-shadow:0 0 14px rgba(0,240,255,.35)}
 .iraqEventIcon.old{opacity:.45;animation:none}
 .iraqEventIcon.old .tag{display:none}
 @media(max-width:760px){#iraqTimeline{left:8px;right:8px;bottom:96px;padding:8px}#iraqTlHead{flex-wrap:wrap;font-size:11px}#iraqEventLabel{order:3;flex-basis:100%}}
+/* Iran timeline hologram map */
+#iranMapWrap{position:fixed;inset:0;z-index:5;background:#010308}
+#iranMapWrap[hidden]{display:none}
+#iranMap{position:absolute;inset:0;background:#02101d}
+#iranMap .leaflet-tile{filter:invert(1) hue-rotate(180deg) saturate(.75) brightness(.92) contrast(.92)}
+#iranTimeline{position:absolute;left:14px;right:14px;bottom:104px;z-index:600;padding:10px 14px;color:#fff}
+#iranTlHead{display:flex;gap:14px;align-items:center;justify-content:space-between;font-size:13px}
+#iranTlHead strong{color:var(--gold);letter-spacing:1.5px;white-space:nowrap}
+#iranEventLabel{flex:1;text-align:center}
+#iranEventLabel a{color:#7df9ff}
+#iranMapClose{white-space:nowrap;border-color:var(--gold);color:#fff7cc}
+#iranTlControls{display:flex;gap:12px;align-items:center;margin-top:8px}
+#iranPlay{font-size:18px;min-width:46px;border-color:#ff2d2d;color:#fff}
+#iranTrack{position:relative;flex:1;height:28px}
+#iranScrub{width:100%;accent-color:#ff2d2d;margin:6px 0}
+#iranTicks{position:absolute;left:0;right:0;top:0;height:10px;pointer-events:none}
+#iranTicks i{position:absolute;width:3px;height:12px;background:#ff2d2d;box-shadow:0 0 6px #ff2d2d;transform:translateX(-50%)}
+#iranDate{font:700 13px ui-monospace,monospace;color:#ffd700;white-space:nowrap}
+.iranEventIcon{background:transparent;border:none;text-align:center;pointer-events:none;animation:iranPop .45s ease-out}
+@keyframes iranPop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+.iranEventIcon .weapon{display:block;font-size:32px;line-height:1;filter:drop-shadow(0 0 8px rgba(255,120,0,.95))}
+.iranEventIcon .boom{display:block;font-size:28px;line-height:1}
+.iranEventIcon .tag{display:inline-block;margin-top:2px;background:rgba(60,0,0,.9);border:1.5px solid #ff2d2d;border-radius:8px;padding:3px 7px;color:#fff;font:700 11px ui-monospace,monospace;white-space:nowrap}
+.iranEventIcon.old{opacity:.45;animation:none}
+.iranEventIcon.old .tag{display:none}
+@media(max-width:760px){#iranTimeline{left:8px;right:8px;bottom:96px;padding:8px}#iranTlHead{flex-wrap:wrap;font-size:11px}#iranEventLabel{order:3;flex-basis:100%}}
+
+/* Detailed map open: bottom-left hint must not cover timeline (Bo screenshot) */
+body.detail-map-open #hint{display:none !important}
