@@ -605,7 +605,7 @@ function updateStrikeMarker(){
   strikeClose = close;
   const label = `<span>US strikes — Port of Havana<br><small>28 Dec 2026 · source Reuters ↗</small></span>`;
   strikeEl.innerHTML = close
-    ? `<a class="strikeMarker close" href="https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/" target="_blank" rel="noopener noreferrer" title="Source: Reuters, 28 Dec 2026"><span class="strikePlane" aria-hidden="true">✈</span><span class="strikeRow"><span class="strikeFlame">🔥</span>${label}</span></a>`
+    ? `<a class="strikeMarker close" href="https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/" target="_blank" rel="noopener noreferrer" title="Source: Reuters, 28 Dec 2026"><span class="strikePlane" aria-hidden="true">✈</span><span class="strikeRow"><span class="strikeExplosion">💥</span>${label}</span></a>`
     : `<a class="strikeMarker" href="https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/" target="_blank" rel="noopener noreferrer" title="Source: Reuters, 28 Dec 2026"><span class="strikeExplosion">💥</span>${label}</a>`;
 }
 
