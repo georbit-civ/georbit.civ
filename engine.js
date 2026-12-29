@@ -378,6 +378,7 @@ let altitude = 1.35, idleTimer = null, currentArcs = [], currentFlowPaths = [], 
 let strikeEl = null, strikeClose = null; /* Cuba marker zoom state */
 let cubaMap = null, cubaMapLoading = null, cubaMapOpen = false;
 let iraqMap = null, iraqMapOpen = false, iraqMarkers = [], iraqTimer = null, iraqPlaying = false;
+let lastPolyClick = { name:null, time:0 };
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -845,7 +846,7 @@ function setFocus(id, move = true){
   focusId = id; customFocus = null;
   const sc = SCENARIOS[id];
   $('question').textContent = sc.question;
-  $('hint').textContent = 'Click any country and see who is pressuring it.';
+  $('hint').textContent = 'Click any country and see who is pressuring it. Double-click Cuba or Iraq for the detailed map.';
   document.querySelectorAll('[data-focus]').forEach(b =>
     b.classList.toggle('active', b.dataset.focus === id));
   altitude = sc.view.altitude;
@@ -941,13 +942,33 @@ async function init(){
   });
   globe.onPolygonClick(f => {
     const name = countryName(f);
+    const now = Date.now();
+    const isDouble = lastPolyClick.name === name && now - lastPolyClick.time < 500;
+    lastPolyClick = { name, time: now };
     const hit = Object.entries(SCENARIOS).find(([,sc]) => sc.country === name);
     if(hit) setFocus(hit[0]);
     else {
       const c = centerOf(f);
       if(c && name) setCustomFocus(name, c); /* gold focus, no invented pressurers */
     }
+    /* Bo, 29 Dec 2026: fast double-click a country auto-zooms/opens its
+       detailed hologram map directly, no manual zoom hunting. Cuba/Iraq
+       have detailed maps; any other country zooms in close on the globe. */
+    if(isDouble){
+      lastPolyClick = { name:null, time:0 };
+      if(hit && hit[0]==='cuba') openCubaMap();
+      else if(hit && hit[0]==='iraq') openIraqMap();
+      else {
+        const c = centerOf(f);
+        if(c){ altitude = 0.55; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:0.55}, 600); }
+      }
+    }
     wakeUI();
+  });
+  /* Double-click anywhere on globe while Cuba/Iraq in focus also opens map. */
+  $('globe').addEventListener('dblclick', e => {
+    if(focusId==='cuba' && !customFocus){ e.preventDefault(); openCubaMap(); }
+    else if(focusId==='iraq' && !customFocus){ e.preventDefault(); openIraqMap(); }
   });
 
   const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
