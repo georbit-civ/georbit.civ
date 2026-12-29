@@ -170,5 +170,32 @@ button.active{box-shadow:0 0 14px rgba(0,240,255,.35)}
 .iranEventIcon.old .tag{display:none}
 @media(max-width:760px){#iranTimeline{left:8px;right:8px;bottom:96px;padding:8px}#iranTlHead{flex-wrap:wrap;font-size:11px}#iranEventLabel{order:3;flex-basis:100%}}
 
+/* Israel timeline hologram map */
+#israelMapWrap{position:fixed;inset:0;z-index:5;background:#010308}
+#israelMapWrap[hidden]{display:none}
+#israelMap{position:absolute;inset:0;background:#02101d}
+#israelMap .leaflet-tile{filter:invert(1) hue-rotate(180deg) saturate(.75) brightness(.92) contrast(.92)}
+#israelTimeline{position:absolute;left:14px;right:14px;bottom:104px;z-index:600;padding:10px 14px;color:#fff}
+#israelTlHead{display:flex;gap:14px;align-items:center;justify-content:space-between;font-size:13px}
+#israelTlHead strong{color:var(--gold);letter-spacing:1.5px;white-space:nowrap}
+#israelEventLabel{flex:1;text-align:center}
+#israelEventLabel a{color:#7df9ff}
+#israelMapClose{white-space:nowrap;border-color:var(--gold);color:#fff7cc}
+#israelTlControls{display:flex;gap:12px;align-items:center;margin-top:8px}
+#israelPlay{font-size:18px;min-width:46px;border-color:#ff2d2d;color:#fff}
+#israelTrack{position:relative;flex:1;height:28px}
+#israelScrub{width:100%;accent-color:#ff2d2d;margin:6px 0}
+#israelTicks{position:absolute;left:0;right:0;top:0;height:10px;pointer-events:none}
+#israelTicks i{position:absolute;width:3px;height:12px;background:#ff2d2d;box-shadow:0 0 6px #ff2d2d;transform:translateX(-50%)}
+#israelDate{font:700 13px ui-monospace,monospace;color:#ffd700;white-space:nowrap}
+.israelEventIcon{background:transparent;border:none;text-align:center;pointer-events:none;animation:israelPop .45s ease-out}
+@keyframes israelPop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+.israelEventIcon .weapon{display:block;font-size:32px;line-height:1;filter:drop-shadow(0 0 8px rgba(255,120,0,.95))}
+.israelEventIcon .boom{display:block;font-size:28px;line-height:1}
+.israelEventIcon .tag{display:inline-block;margin-top:2px;background:rgba(60,0,0,.9);border:1.5px solid #ff2d2d;border-radius:8px;padding:3px 7px;color:#fff;font:700 11px ui-monospace,monospace;white-space:nowrap}
+.israelEventIcon.old{opacity:.45;animation:none}
+.israelEventIcon.old .tag{display:none}
+@media(max-width:760px){#israelTimeline{left:8px;right:8px;bottom:96px;padding:8px}#israelTlHead{flex-wrap:wrap;font-size:11px}#israelEventLabel{order:3;flex-basis:100%}}
+
 /* Detailed map open: bottom-left hint must not cover timeline (Bo screenshot) */
 body.detail-map-open #hint{display:none !important}

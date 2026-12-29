@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GEORBIT — Orbital Influence Scanner</title>
-<link rel="stylesheet" href="style.css?v=20261229-history-iraq">
+<link rel="stylesheet" href="style.css?v=20261229-israel-timeline">
 <script defer src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
-<script defer src="engine.js?v=20261229-history-iraq"></script>
+<script defer src="engine.js?v=20261229-israel-timeline"></script>
 </head>
 <body>
 <div id="globe" aria-label="Interactive globe"></div>
@@ -33,6 +33,15 @@
     <div id="iranTlControls"><button id="iranPlay" type="button" aria-label="Play timeline">▶</button>
       <div id="iranTrack"><input id="iranScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><div id="iranTicks"></div></div>
       <span id="iranDate"></span></div>
+  </div>
+</section>
+<section id="israelMapWrap" hidden aria-label="Israel timeline map">
+  <div id="israelMap"></div>
+  <div id="israelTimeline" class="glass">
+    <div id="israelTlHead"><strong>🇮🇱 ISRAEL — war timeline</strong><span id="israelEventLabel"></span><button id="israelMapClose" type="button">← Back to globe</button></div>
+    <div id="israelTlControls"><button id="israelPlay" type="button" aria-label="Play timeline">▶</button>
+      <div id="israelTrack"><input id="israelScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><div id="israelTicks"></div></div>
+      <span id="israelDate"></span></div>
   </div>
 </section>
 <header id="hudTop" class="glass ui">

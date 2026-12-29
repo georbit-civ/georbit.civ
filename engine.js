@@ -378,9 +378,10 @@ let attackEl = null, attackClose = null; /* Cuba marker zoom state */
 let cubaMap = null, cubaMapLoading = null, cubaMapOpen = false;
 let iraqMap = null, iraqMapOpen = false, iraqMarkers = [], iraqTimer = null, iraqPlaying = false;
 let iranMap = null, iranMapOpen = false, iranMarkers = [], iranTimer = null, iranPlaying = false;
+let israelMap = null, israelMapOpen = false, israelMarkers = [], israelTimer = null, israelPlaying = false;
 let lastPolyClick = { name:null, time:0 };
 let currentView = 'global'; /* Iraq timeline lives under History only (Bo, 29 Dec 2026) */
-function syncDetailMapHint(){ document.body.classList.toggle('detail-map-open', cubaMapOpen || iraqMapOpen || iranMapOpen); }
+function syncDetailMapHint(){ document.body.classList.toggle('detail-map-open', cubaMapOpen || iraqMapOpen || iranMapOpen || israelMapOpen); }
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -873,6 +874,93 @@ function maybeIranMap(){
   else if(iranMapOpen && focusId!=='iran') closeIranMap();
 }
 
+/* Israel war timeline map (Bo, 29 Dec 2026): same lazy hologram map as
+   Iraq — Events city-level,
+   2023-2026 multi-front war, sources linked per event. */
+const ISRAEL_SRC_ADL='https://www.adl.org/resources/backgrounder/october-7th-war-timeline-key-events-and-issues';
+const ISRAEL_SRC_LOOP='https://inthelooplive.com/timelines/israel-gaza-lebanon/';
+const ISRAEL_EVENTS=[
+ {date:'2023-10-07',lat:31.39,lng:34.47,icon:'🛡️',city:'Southern Israel',label:'Hamas attack from Gaza — about 1,200 killed, hostages taken',src:ISRAEL_SRC_ADL,srcName:'ADL Timeline'},
+ {date:'2023-10-08',lat:33.28,lng:35.57,icon:'🚀',city:'Northern Israel',label:'Hezbollah opens northern front with rocket fire',src:ISRAEL_SRC_ADL,srcName:'ADL Timeline'},
+ {date:'2023-10-27',lat:31.50,lng:34.47,icon:'🛡️',city:'Gaza City',label:'Israel begins ground operation in Gaza',src:ISRAEL_SRC_ADL,srcName:'ADL Timeline'},
+ {date:'2024-04-13',lat:32.08,lng:34.78,icon:'🚀',city:'Tel Aviv',label:'Iran first direct drone and missile attack on Israel',src:ISRAEL_SRC_ADL,srcName:'ADL Timeline'},
+ {date:'2024-09-17',lat:33.89,lng:35.50,icon:'💥',city:'Beirut',label:'Hezbollah pagers explode across Lebanon',src:ISRAEL_SRC_LOOP,srcName:'Timeline'},
+ {date:'2024-09-27',lat:33.85,lng:35.51,icon:'✈',city:'Beirut',label:'Israeli air attack kills Hezbollah leader Hassan Nasrallah',src:ISRAEL_SRC_LOOP,srcName:'Timeline'},
+ {date:'2024-10-01',lat:33.10,lng:35.58,icon:'🛡️',city:'South Lebanon',label:'Israeli troops cross into Lebanon',src:ISRAEL_SRC_LOOP,srcName:'Timeline'},
+ {date:'2024-10-01',lat:32.08,lng:34.78,icon:'🚀',city:'Tel Aviv',label:'Iran fires about 180 ballistic missiles at Israel',src:ISRAEL_SRC_ADL,srcName:'ADL Timeline'},
+ {date:'2024-10-16',lat:31.29,lng:34.25,icon:'🛡️',city:'Rafah',label:'Hamas leader Yahya Sinwar killed in Rafah',src:ISRAEL_SRC_ADL,srcName:'ADL Timeline'},
+ {date:'2024-11-27',lat:33.89,lng:35.50,icon:'💥',city:'Beirut',label:'Israel–Hezbollah ceasefire takes effect',src:ISRAEL_SRC_LOOP,srcName:'Timeline'},
+ {date:'2025-01-19',lat:31.50,lng:34.47,icon:'💥',city:'Gaza City',label:'Gaza ceasefire and hostage exchange begin',src:ISRAEL_SRC_LOOP,srcName:'Timeline'},
+ {date:'2025-03-18',lat:31.50,lng:34.47,icon:'✈',city:'Gaza City',label:'Gaza ceasefire ends, war resumes',src:ISRAEL_SRC_LOOP,srcName:'Timeline'},
+ {date:'2025-06-13',lat:32.08,lng:34.78,icon:'✈',city:'Tel Aviv',label:'Israel opens 12-day war with Iran; missiles answer',src:ISRAEL_SRC_ADL,srcName:'ADL Timeline'},
+ {date:'2025-06-24',lat:32.08,lng:34.78,icon:'💥',city:'Tel Aviv',label:'Israel–Iran ceasefire ends the 12-day war',src:ISRAEL_SRC_ADL,srcName:'ADL Timeline'},
+ {date:'2025-10-10',lat:31.50,lng:34.47,icon:'💥',city:'Gaza City',label:'New Gaza ceasefire begins',src:ISRAEL_SRC_LOOP,srcName:'Timeline'},
+ {date:'2026-03-02',lat:33.28,lng:35.57,icon:'🚀',city:'Northern Israel',label:'Hezbollah fires on northern Israel again',src:ISRAEL_SRC_LOOP,srcName:'Timeline'}
+];
+const israelT0=Date.parse(ISRAEL_EVENTS[0].date), israelT1=Date.parse(ISRAEL_EVENTS[ISRAEL_EVENTS.length-1].date);
+function israelSetTime(frac){
+  const t=israelT0+(israelT1-israelT0)*frac;
+  let current=null;
+  ISRAEL_EVENTS.forEach((ev,i)=>{
+    const on=Date.parse(ev.date)<=t;
+    if(on) current=ev;
+    if(israelMarkers[i]){
+      const el=israelMarkers[i].getElement();
+      if(el){ el.style.display=on?'':'none'; el.classList.toggle('old', on && ev!==current); }
+    }
+  });
+  const d=new Date(t);
+  $('israelDate').textContent=d.toISOString().slice(0,10);
+  $('israelEventLabel').innerHTML=current
+    ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
+    : 'Press play — the story starts in 2023.';
+  $('israelScrub').value=Math.round(frac*1000);
+}
+function israelStop(){ israelPlaying=false; clearInterval(israelTimer); const b=$('israelPlay'); if(b)b.textContent='▶'; }
+async function openIsraelMap(){
+  if(israelMapOpen || focusId!=='israel' || customFocus) return;
+  israelMapOpen=true;
+  try{ await loadCubaMapLib(); }catch(err){ israelMapOpen=false; return; }
+  if(focusId!=='israel'){ israelMapOpen=false; return; }
+  $('israelMapWrap').hidden=false; syncDetailMapHint();
+  if(!israelMap){
+    const bounds=L.latLngBounds([29.4,33.8],[34.7,36.7]);
+    israelMap=L.map('israelMap',{zoomControl:true,minZoom:5,maxZoom:15,maxBounds:bounds.pad(0.30),maxBoundsViscosity:0.85});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(israelMap);
+    const israel=countries.find(f=>countryName(f)==='Israel');
+    if(israel) L.geoJSON(israel,{style:{color:'#ffd700',weight:3,opacity:1,fillColor:'#ffd700',fillOpacity:0.10}}).addTo(israelMap);
+    israelMarkers=ISRAEL_EVENTS.map(ev=>{
+      const icon=L.divIcon({className:'israelEventIcon',iconSize:[150,84],iconAnchor:[75,72],
+        html:`<span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
+      return L.marker([ev.lat,ev.lng],{icon,interactive:false}).addTo(israelMap);
+    });
+    $('israelTicks').innerHTML=ISRAEL_EVENTS.map(ev=>
+      `<i style="left:${((Date.parse(ev.date)-israelT0)/(israelT1-israelT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
+    $('israelScrub').addEventListener('input',ev=>{ israelStop(); israelSetTime(ev.target.value/1000); });
+    $('israelPlay').onclick=()=>{
+      if(israelPlaying){ israelStop(); return; }
+      israelPlaying=true; $('israelPlay').textContent='⏸';
+      let frac=$('israelScrub').value/1000; if(frac>=0.999) frac=0;
+      israelTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;israelStop();} israelSetTime(frac); },50);
+    };
+    israelMap.fitBounds(bounds);
+    israelMap.on('zoomend',()=>{ if(israelMap.getZoom()<=5) closeIsraelMap(); });
+  }
+  israelSetTime($('israelScrub').value/1000);
+  setTimeout(()=>israelMap.invalidateSize(),60);
+  wakeUI();
+}
+function closeIsraelMap(){
+  if(!israelMapOpen) return;
+  israelStop(); israelMapOpen=false; $('israelMapWrap').hidden=true; syncDetailMapHint();
+  altitude=1.15; globe.pointOfView({lat:31.5,lng:35,altitude:1.15},0); wakeUI();
+}
+function maybeIsraelMap(){
+  if(focusId==='israel' && !customFocus && altitude<0.62) openIsraelMap();
+  else if(israelMapOpen && focusId!=='israel') closeIsraelMap();
+}
+
 function renderBadges(){
   const sc = scenario(), vals = sortedValues(), main = mainActor();
   const pressurerCountries = new Set();
@@ -937,10 +1025,11 @@ function setFocus(id, move = true){
   if(id!=='cuba' && cubaMapOpen) closeCubaMap();
   if(id!=='iraq' && iraqMapOpen) closeIraqMap();
   if(id!=='iran' && iranMapOpen) closeIranMap();
+  if(id!=='israel' && israelMapOpen) closeIsraelMap();
   focusId = id; customFocus = null;
   const sc = SCENARIOS[id];
   $('question').textContent = sc.question;
-  $('hint').textContent = 'Click any country and see who is pressuring it. Double-click Cuba or Iran for the detailed map.';
+  $('hint').textContent = 'Click any country and see who is pressuring it. Double-click Cuba, Iran or Israel for the detailed map.';
   document.querySelectorAll('[data-focus]').forEach(b =>
     b.classList.toggle('active', b.dataset.focus === id));
   altitude = sc.view.altitude;
@@ -1027,7 +1116,7 @@ async function init(){
   $('globe').addEventListener('pointerdown', () => { controls.autoRotate = false; wakeUI(); }, { passive:true });
   globe.onZoom(pov => {
     altitude = pov.altitude;
-    updateAttackMarker(); maybeCubaMap(); maybeIraqMap(); maybeIranMap();
+    updateAttackMarker(); maybeCubaMap(); maybeIraqMap(); maybeIranMap(); maybeIsraelMap();
     /* Badges shrink gracefully on zoom but stay readable. */
     const s = Math.max(0.68, Math.min(1.15, 0.55 + altitude * 0.3));
     document.documentElement.style.setProperty('--badge-scale', s.toFixed(2));
@@ -1053,6 +1142,7 @@ async function init(){
       if(hit && hit[0]==='cuba') openCubaMap();
       else if(hit && hit[0]==='iraq' && currentView==='history') openIraqMap();
       else if(hit && hit[0]==='iran') openIranMap();
+      else if(hit && hit[0]==='israel') openIsraelMap();
       else {
         const c = centerOf(f);
         if(c){ altitude = 0.55; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:0.55}, 600); }
@@ -1065,6 +1155,7 @@ async function init(){
     if(focusId==='cuba' && !customFocus){ e.preventDefault(); openCubaMap(); }
     else if(focusId==='iraq' && !customFocus && currentView==='history'){ e.preventDefault(); openIraqMap(); }
     else if(focusId==='iran' && !customFocus){ e.preventDefault(); openIranMap(); }
+    else if(focusId==='israel' && !customFocus){ e.preventDefault(); openIsraelMap(); }
   });
 
   const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
@@ -1097,6 +1188,7 @@ async function init(){
   $('cubaMapClose').onclick = () => closeCubaMap();
   $('iraqMapClose').onclick = () => closeIraqMap();
   $('iranMapClose').onclick = () => closeIranMap();
+  $('israelMapClose').onclick = () => closeIsraelMap();
   $('hideBtn').onclick = e => { e.stopPropagation(); document.body.classList.add('ui-hidden'); };
   document.querySelectorAll('[data-focus]').forEach(b =>
     b.onclick = () => { setFocus(b.dataset.focus); wakeUI(); });
