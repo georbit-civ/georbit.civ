@@ -250,3 +250,23 @@ body.detail-map-open #hint{display:none !important}
   .historyEvent{min-height:48px;padding:9px 8px;font-size:12.5px;touch-action:manipulation}
   #menu{max-height:calc(100dvh - 330px)}
 }
+
+/* Detailed map/timeline open: HUD steps aside on every viewport (Bo).
+   Only back button + timeline + source (inside map bars) stay. */
+body.detail-map-open #hudTop,
+body.detail-map-open #eventsBar,
+body.detail-map-open #tabs,
+body.detail-map-open #menu,
+body.detail-map-open #viewsMenu,
+body.detail-map-open #hint,
+body.detail-map-open #hudBottom{display:none !important}
+body.detail-map-open #iraqTimeline,
+body.detail-map-open #iranTimeline,
+body.detail-map-open #israelTimeline,
+body.detail-map-open #cubaMapBar{bottom:14px}
+@media(max-width:760px){
+  body.detail-map-open #iraqTimeline,
+  body.detail-map-open #iranTimeline,
+  body.detail-map-open #israelTimeline,
+  body.detail-map-open #cubaMapBar{bottom:calc(8px + env(safe-area-inset-bottom))}
+}
