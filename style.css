@@ -216,3 +216,37 @@ body.detail-map-open #hint{display:none !important}
 .historyEvent .hDate{color:var(--gold);font-weight:700;white-space:nowrap}
 .historyEvent .hCountry{color:#7df9ff;font-weight:700;white-space:nowrap}
 @media(max-width:760px){#viewsMenu{width:calc(100vw - 16px);max-height:calc(100vh - 330px)}#historyList{max-height:38vh}}
+
+/* Mobile timeline + History (Bo, 29 Dec 2026): full-width bottom bar,
+   large touch targets, wrapped event label, nothing overlapping. */
+@media(max-width:760px){
+  /* Detailed map open: timeline owns the bottom; legend/events/tabs
+     step aside so nothing overlaps (they return on the globe). */
+  body.detail-map-open #hudBottom,
+  body.detail-map-open #eventsBar,
+  body.detail-map-open #tabs{display:none !important}
+  #iraqTimeline,#iranTimeline,#israelTimeline,#cubaMapBar{
+    left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));
+    padding:10px;max-height:46dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #iraqTlHead,#iranTlHead,#israelTlHead{flex-wrap:wrap;gap:8px;font-size:12px}
+  #iraqEventLabel,#iranEventLabel,#israelEventLabel{
+    order:3;flex:1 1 100%;text-align:left;white-space:normal;
+    overflow-wrap:anywhere;line-height:1.45;max-height:22dvh;overflow-y:auto}
+  #iraqTlControls,#iranTlControls,#israelTlControls{gap:10px;margin-top:10px}
+  #iraqPlay,#iranPlay,#israelPlay{min-width:56px;min-height:56px;font-size:22px;border-radius:12px;touch-action:manipulation}
+  #iraqTrack,#iranTrack,#israelTrack{height:56px;display:flex;align-items:center}
+  #iraqScrub,#iranScrub,#israelScrub{height:44px;margin:0;touch-action:pan-x}
+  #iraqScrub::-webkit-slider-thumb,#iranScrub::-webkit-slider-thumb,#israelScrub::-webkit-slider-thumb{
+    width:30px;height:30px}
+  #iraqTicks,#iranTicks,#israelTicks{top:6px}
+  #iraqDate,#iranDate,#israelDate{font-size:12px}
+  #iraqMapClose,#iranMapClose,#israelMapClose,#cubaMapClose{min-height:44px;touch-action:manipulation}
+  /* History browse: full-width sheet, scrollable list, big touch rows */
+  #viewsMenu{left:8px;right:8px;width:auto;top:234px;
+    max-height:calc(100dvh - 330px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #historyList{max-height:34dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+  .historyTabs button{min-height:48px;font-size:14px;touch-action:manipulation}
+  .historyCountry>button{min-height:48px}
+  .historyEvent{min-height:48px;padding:9px 8px;font-size:12.5px;touch-action:manipulation}
+  #menu{max-height:calc(100dvh - 330px)}
+}
