@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GEORBIT — Orbital Influence Scanner</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261229-events">
 <script defer src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
-<script defer src="engine.js"></script>
+<script defer src="engine.js?v=20261229-events"></script>
 </head>
 <body>
 <div id="globe" aria-label="Interactive globe"></div>
@@ -18,12 +18,12 @@
     <button id="hideBtn" type="button">Hide UI</button>
   </div>
 </header>
-<div id="breakingBar" class="ui" role="navigation" aria-label="Latest events">
-  <span id="breakingLabel"><span class="breakingDot"></span>LATEST EVENTS</span>
-  <div id="breakingItems">
-    <div class="breakingItem"><button type="button" data-focus="cuba"><b>Cuba</b> cuts ties with USA, US diplomats told to leave</button><a class="sourceLink" href="https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/" target="_blank" rel="noopener noreferrer" title="Source: Reuters, 28 Dec 2026 — US strikes on Cuba">Reuters ↗</a></div>
-    <div class="breakingItem"><button type="button" data-focus="greenland"><b>Greenland</b> under US pressure, Denmark and EU push back</button><a class="sourceLink" href="https://www.reuters.com/world/denmark-expected-ratify-trump-deal-over-greenland-thursday-2026-11-19/" target="_blank" rel="noopener noreferrer" title="Source: Reuters, 19 Nov 2026 — Denmark expected to ratify Trump deal over Greenland">Reuters ↗</a></div>
-    <div class="breakingItem"><button type="button" data-focus="ukraine"><b>Ukraine</b> under Russian attack, pressure stays highest</button><a class="sourceLink" href="https://www.military.com/russian-attacks-kill-12-in-ukraine-as-european-nations-report-drone-crashes-and-incursions" target="_blank" rel="noopener noreferrer" title="Source: Associated Press via Military.com, 27 Dec 2026 — Russian attacks kill 12 in Ukraine">AP ↗</a></div>
+<div id="eventsBar" class="ui" role="navigation" aria-label="Latest events">
+  <span id="eventsLabel"><span class="eventsDot"></span>LATEST EVENTS</span>
+  <div id="eventsItems">
+    <div class="eventsItem"><button type="button" data-focus="cuba"><b>Cuba</b> cuts ties with USA, US diplomats told to leave</button><a class="sourceLink" href="https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/" target="_blank" rel="noopener noreferrer" title="Source: Reuters, 28 Dec 2026 — US strikes on Cuba">Reuters ↗</a></div>
+    <div class="eventsItem"><button type="button" data-focus="greenland"><b>Greenland</b> under US pressure, Denmark and EU push back</button><a class="sourceLink" href="https://www.reuters.com/world/denmark-expected-ratify-trump-deal-over-greenland-thursday-2026-11-19/" target="_blank" rel="noopener noreferrer" title="Source: Reuters, 19 Nov 2026 — Denmark expected to ratify Trump deal over Greenland">Reuters ↗</a></div>
+    <div class="eventsItem"><button type="button" data-focus="ukraine"><b>Ukraine</b> under Russian attack, pressure stays highest</button><a class="sourceLink" href="https://www.military.com/russian-attacks-kill-12-in-ukraine-as-european-nations-report-drone-crashes-and-incursions" target="_blank" rel="noopener noreferrer" title="Source: Associated Press via Military.com, 27 Dec 2026 — Russian attacks kill 12 in Ukraine">AP ↗</a></div>
   </div>
 </div>
 <aside id="menu" class="glass ui" hidden aria-label="Choose a country">

@@ -66,26 +66,26 @@ button.active{box-shadow:0 0 14px rgba(0,240,255,.35)}
 .viewItem:disabled:hover{background:#0b2134;border-color:rgba(0,240,255,.4)}
 #menuSearch{margin-bottom:8px}
 
-/* Breaking news bar — eye-catching, below title, above tabs */
-#breakingBar{position:fixed;top:86px;left:14px;right:14px;z-index:10;display:flex;align-items:stretch;gap:0;background:rgba(40,4,8,.88);border:1px solid rgba(255,45,45,.65);border-radius:10px;overflow:hidden;box-shadow:0 0 22px rgba(255,30,30,.35);backdrop-filter:blur(12px)}
-#breakingLabel{display:flex;align-items:center;gap:8px;background:#d90429;color:#fff;font-weight:800;letter-spacing:2px;font-size:14px;padding:8px 14px;white-space:nowrap;animation:breakingPulse 1.4s ease-in-out infinite}
-.breakingDot{width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff;animation:breakingBlink 1s steps(2,start) infinite}
-@keyframes breakingPulse{0%,100%{box-shadow:inset 0 0 0 rgba(255,255,255,0)}50%{box-shadow:inset 0 0 22px rgba(255,255,255,.45)}}
-@keyframes breakingBlink{50%{opacity:.25}}
-#breakingItems{display:flex;flex:1;overflow-x:auto;scrollbar-width:none}
-#breakingItems::-webkit-scrollbar{display:none}
-.breakingItem{flex:1;display:flex;align-items:stretch;border-left:1px solid rgba(255,255,255,.14)}
-#breakingItems button{flex:1;white-space:nowrap;background:transparent;border:none;border-radius:0;color:#ffe9e9;font-size:13.5px;padding:8px 6px 8px 14px;text-align:left}
-#breakingItems button b{color:#ffd700;text-transform:uppercase;letter-spacing:.5px}
-#breakingItems button:hover,#breakingItems button.active{background:rgba(255,45,45,.22);box-shadow:none}
+/* Events news bar — eye-catching, below title, above tabs */
+#eventsBar{position:fixed;top:86px;left:14px;right:14px;z-index:10;display:flex;align-items:stretch;gap:0;background:rgba(40,4,8,.88);border:1px solid rgba(255,45,45,.65);border-radius:10px;overflow:hidden;box-shadow:0 0 22px rgba(255,30,30,.35);backdrop-filter:blur(12px)}
+#eventsLabel{display:flex;align-items:center;gap:8px;background:#d90429;color:#fff;font-weight:800;letter-spacing:2px;font-size:14px;padding:8px 14px;white-space:nowrap;animation:eventsPulse 1.4s ease-in-out infinite}
+.eventsDot{width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff;animation:eventsBlink 1s steps(2,start) infinite}
+@keyframes eventsPulse{0%,100%{box-shadow:inset 0 0 0 rgba(255,255,255,0)}50%{box-shadow:inset 0 0 22px rgba(255,255,255,.45)}}
+@keyframes eventsBlink{50%{opacity:.25}}
+#eventsItems{display:flex;flex:1;overflow-x:auto;scrollbar-width:none}
+#eventsItems::-webkit-scrollbar{display:none}
+.eventsItem{flex:1;display:flex;align-items:stretch;border-left:1px solid rgba(255,255,255,.14)}
+#eventsItems button{flex:1;white-space:nowrap;background:transparent;border:none;border-radius:0;color:#ffe9e9;font-size:13.5px;padding:8px 6px 8px 14px;text-align:left}
+#eventsItems button b{color:#ffd700;text-transform:uppercase;letter-spacing:.5px}
+#eventsItems button:hover,#eventsItems button.active{background:rgba(255,45,45,.22);box-shadow:none}
 .sourceLink{display:flex;align-items:center;white-space:nowrap;color:#7df9ff;font-size:11px;font-weight:700;letter-spacing:.4px;text-decoration:none;padding:8px 12px 8px 4px}
 .sourceLink:hover{text-decoration:underline;color:#fff}
 #tabs{top:136px}
 #menu,#viewsMenu{top:190px}
 @media(max-width:760px){
- #breakingBar{top:142px;left:8px;right:8px}
- #breakingLabel{font-size:11px;padding:7px 9px;letter-spacing:1px}
- #breakingItems button{font-size:12px;padding:7px 4px 7px 10px}
+ #eventsBar{top:142px;left:8px;right:8px}
+ #eventsLabel{font-size:11px;padding:7px 9px;letter-spacing:1px}
+ #eventsItems button{font-size:12px;padding:7px 4px 7px 10px}
  .sourceLink{font-size:10px;padding:7px 10px 7px 2px}
  #tabs{top:186px}
  #menu,#viewsMenu{top:234px}
