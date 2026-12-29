@@ -375,6 +375,7 @@ const NATO_COUNTRIES = new Set(['Albania','Belgium','Bulgaria','Canada','Croatia
 const $ = id => document.getElementById(id);
 let globe, countries = [], focusId = 'cuba' /* Cuba is the latest news: front-page default focus (Bo, 28 Dec 2026) */, customFocus = null, tabId = 'total';
 let altitude = 1.35, idleTimer = null, currentArcs = [], currentFlowPaths = [], zoomTimer = null;
+let strikeEl = null, strikeClose = null; /* Cuba marker zoom state */
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -583,6 +584,9 @@ function renderArcs(){
       propagationSpeed:maxRadius / (repeatPeriod / 1000)
     };
   });
+  /* Cuba strike layer (prototype, Bo 29 Dec 2026): only confirmed
+     location is Port of Havana military facility / naval shipyard,
+     Reuters 28 Dec 2026. City-level point, no invented exact coords. */
   globe.ringsData(rings)
     .ringLat(d => d.lat).ringLng(d => d.lng)
     .ringAltitude(0.018)
@@ -591,6 +595,18 @@ function renderArcs(){
     .ringPropagationSpeed(d => d.propagationSpeed)
     .ringRepeatPeriod(d => d.repeatPeriod)
     .ringResolution(64);
+}
+
+
+function updateStrikeMarker(){
+  if(!strikeEl) return;
+  const close = altitude < 0.9;
+  if(close === strikeClose) return;
+  strikeClose = close;
+  const label = `<span>US strikes — Port of Havana<br><small>28 Dec 2026 · source Reuters ↗</small></span>`;
+  strikeEl.innerHTML = close
+    ? `<a class="strikeMarker close" href="https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/" target="_blank" rel="noopener noreferrer" title="Source: Reuters, 28 Dec 2026"><span class="strikePlane" aria-hidden="true">✈</span><span class="strikeRow"><span class="strikeFlame">🔥</span>${label}</span></a>`
+    : `<a class="strikeMarker" href="https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/" target="_blank" rel="noopener noreferrer" title="Source: Reuters, 28 Dec 2026"><span class="strikeExplosion">💥</span>${label}</a>`;
 }
 
 function renderBadges(){
@@ -609,13 +625,20 @@ function renderBadges(){
     if(Math.abs(c.lat) > 78) return null;
     return { lat:c.lat, lng:c.lng, code, kind:'small' };
   }).filter(Boolean);
-  globe.htmlElementsData([...small, ...badges])
+  strikeEl = null; strikeClose = null;
+  const strike = (focusId==='cuba' && !customFocus) ? [{lat:23.11,lng:-82.37,kind:'strike'}] : [];
+  globe.htmlElementsData([...small, ...badges, ...strike])
     .htmlLat(d => d.lat).htmlLng(d => d.lng)
     .htmlAltitude(0.045)
     .htmlElement(d => {
       const el = document.createElement('div');
       if(d.kind === 'small'){
         el.innerHTML = `<img class="smallFlag" src="https://flagcdn.com/w40/${d.code}.png" alt="">`;
+      } else if(d.kind === 'strike'){
+        /* Past event, not ongoing (Bo, 29 Dec 2026): default globe view
+           shows only explosion sign, no plane. Zoomed close to Cuba, a
+           static plane sits above the fire. No flying loop, no ribbons. */
+        strikeEl = el; strikeClose = null; updateStrikeMarker();
       } else {
         const a = ACTORS[d.id];
         el.innerHTML = `<div class="flagBadge${d.main?' main':''}"><img src="${a.flag}" alt="${a.name} flag"><span>${a.name} ${d.pct}%</span></div>`;
@@ -653,6 +676,7 @@ function setFocus(id, move = true){
   $('hint').textContent = 'Click any country and see who is pressuring it.';
   document.querySelectorAll('[data-focus]').forEach(b =>
     b.classList.toggle('active', b.dataset.focus === id));
+  altitude = sc.view.altitude;
   renderAll();
   if(move) globe.pointOfView(sc.view, 0); /* settle directly, no travel animation */
 }
@@ -736,6 +760,7 @@ async function init(){
   $('globe').addEventListener('pointerdown', () => { controls.autoRotate = false; wakeUI(); }, { passive:true });
   globe.onZoom(pov => {
     altitude = pov.altitude;
+    updateStrikeMarker();
     /* Badges shrink gracefully on zoom but stay readable. */
     const s = Math.max(0.68, Math.min(1.15, 0.55 + altitude * 0.3));
     document.documentElement.style.setProperty('--badge-scale', s.toFixed(2));

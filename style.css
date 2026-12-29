@@ -90,3 +90,12 @@ button.active{box-shadow:0 0 14px rgba(0,240,255,.35)}
  #tabs{top:186px}
  #menu,#viewsMenu{top:234px}
 }
+
+/* Cuba strike marker: past event. Far = explosion only, close = static plane above fire */
+.strikeMarker{transform:translate(-8%,-115%);display:flex;gap:8px;align-items:center;background:rgba(60,0,0,.92);border:2px solid #ff2d2d;border-radius:10px;padding:7px 11px;color:#fff;font:700 14px ui-monospace,monospace;text-decoration:none;white-space:nowrap;box-shadow:0 0 22px rgba(255,45,45,.75);pointer-events:auto}
+.strikeMarker.close{flex-direction:column;align-items:center;gap:2px}
+.strikeRow{display:flex;gap:8px;align-items:center}
+.strikeMarker small{color:#ffb3b3;font-weight:400;font-size:11px}
+.strikeExplosion{font-size:30px;line-height:1;flex:none;filter:drop-shadow(0 0 8px rgba(255,120,0,.95))}
+.strikeFlame{font-size:26px;line-height:1;flex:none;filter:drop-shadow(0 0 8px rgba(255,120,0,.95))}
+.strikePlane{font-size:34px;line-height:1;color:#fff;filter:drop-shadow(0 0 7px rgba(125,211,252,.95));transform:rotate(45deg)}
