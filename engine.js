@@ -374,7 +374,7 @@ const NATO_COUNTRIES = new Set(['Albania','Belgium','Bulgaria','Canada','Croatia
 
 const $ = id => document.getElementById(id);
 let globe, countries = [], focusId = 'cuba' /* Cuba is the latest news: front-page default focus (Bo, 28 Dec 2026) */, customFocus = null, tabId = 'total';
-let altitude = 1.35, idleTimer = null, currentArcs = [], zoomTimer = null;
+let altitude = 1.35, idleTimer = null, currentArcs = [], currentFlowPaths = [], zoomTimer = null;
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -490,17 +490,22 @@ function borderPaths(names, stroke){
 }
 function renderBorders(){
   /* Gold focus border + main pressurer emphasis as border line only.
-     Group actors (EU/NATO) never outline all member borders. */
+     Group actors (EU/NATO) never outline all member borders.
+     The same paths layer carries the animated pressure flow that runs
+     over each solid arc toward the focus country. */
   const main = ACTORS[mainActor()];
   const paths = borderPaths([scenario().country], 0.34);
   if(main && main.country && main.country !== scenario().country)
     paths.push(...borderPaths([main.country], 0.46));
-  globe.pathsData(paths)
+  globe.pathsData([...paths, ...currentFlowPaths])
     .pathPoints(d => d.coords)
-    .pathPointLat(pt => pt[0]).pathPointLng(pt => pt[1]).pathPointAlt(0.02)
-    .pathColor(() => '#ffd700')
+    .pathPointLat(pt => pt[0]).pathPointLng(pt => pt[1])
+    .pathPointAlt(pt => pt.length > 2 ? pt[2] : 0.02)
+    .pathColor(d => d.color || '#ffd700')
     .pathStroke(d => d.stroke)
-    .pathDashLength(1).pathDashGap(0)
+    .pathDashLength(d => d.dashLength ?? 1)
+    .pathDashGap(d => d.dashGap ?? 0)
+    .pathDashAnimateTime(d => d.dashAnimateTime ?? 0)
     .pathTransitionDuration(0);
 }
 function renderPolygons(){
@@ -529,14 +534,49 @@ function arcStrokeWidth(d){
   return Math.max(0.035, base * zoomThin);
 }
 function arcAltitudeFor(a, sc, pct){
-  /* Low arcs, scaled by distance: short arcs stay low and inside the
-     picture, long arcs rise a little. Never a tall wall over borders. */
+  /* Arcs clearly above the surface (Bo, 29 Dec 2026): the old low arcs
+     sank into / behind the planet and read as static lines. Scaled by
+     distance so short arcs stay inside the picture, but never so low
+     that the line disappears into the globe. */
   const rad = Math.PI / 180;
   const dLat = (sc.capital[0] - a.capital[0]) * rad;
   const dLng = (sc.capital[1] - a.capital[1]) * rad;
   const h = Math.sin(dLat/2)**2 + Math.cos(a.capital[0]*rad) * Math.cos(sc.capital[0]*rad) * Math.sin(dLng/2)**2;
   const distDeg = 2 * Math.asin(Math.min(1, Math.sqrt(h))) / rad;
-  return Math.min(0.20, 0.035 + distDeg / 420 + pct / 4000);
+  return Math.min(0.34, 0.10 + distDeg / 300 + pct / 3000);
+}
+/* Animated pressure flow: a bright moving dash stream running over the
+   solid flag-color arc, from the pressuring capital toward the focus
+   country — pressure visibly filling in that direction. No traveling
+   balls, no wave. Geometry follows the same great circle and altitude
+   profile as the arc, lifted just above it so it never sinks. */
+function flowPathFor(a, sc, pct, arcAlt){
+  const rad = Math.PI / 180;
+  const toVec = ([lat,lng]) => [
+    Math.cos(lat*rad) * Math.cos(lng*rad),
+    Math.cos(lat*rad) * Math.sin(lng*rad),
+    Math.sin(lat*rad)
+  ];
+  const v1 = toVec(a.capital), v2 = toVec(sc.capital);
+  const dot = Math.max(-1, Math.min(1, v1[0]*v2[0] + v1[1]*v2[1] + v1[2]*v2[2]));
+  const omega = Math.acos(dot), sinO = Math.sin(omega) || 1e-6;
+  const coords = [], steps = 72;
+  for(let i = 0; i <= steps; i++){
+    const t = i / steps;
+    const k1 = Math.sin((1 - t) * omega) / sinO, k2 = Math.sin(t * omega) / sinO;
+    const x = k1*v1[0] + k2*v2[0], y = k1*v1[1] + k2*v2[1], z = k1*v1[2] + k2*v2[2];
+    const lat = Math.asin(Math.max(-1, Math.min(1, z))) / rad;
+    const lng = Math.atan2(y, x) / rad;
+    const alt = 0.055 + Math.sin(Math.PI * t) * arcAlt;
+    coords.push([lat, lng, alt]);
+  }
+  return {
+    coords, pct,
+    color: a.wave || '#ffffff',
+    stroke: Math.max(0.16, Math.min(0.5, 0.14 + Math.sqrt(pct) / 22)),
+    dashLength: 0.16, dashGap: 0.10,
+    dashAnimateTime: Math.max(900, 2200 - pct * 12)
+  };
 }
 function renderArcs(){
   const sc = scenario(), vals = sortedValues(), main = mainActor();
@@ -553,8 +593,12 @@ function renderArcs(){
     .arcColor(d => d.color)
     .arcStroke(arcStrokeWidth)
     .arcAltitude(d => d.altitude)
-    .arcDashLength(1).arcDashGap(0) /* solid arcs (Bo); red epicenter rings carry the pulse */
+    .arcDashLength(1).arcDashGap(0) /* solid flag-color base arc stays solid */
     .arcDashAnimateTime(0);
+  /* Dynamic pressure: moving flow over the solid arc toward the focus. */
+  currentFlowPaths = vals.map(([id,pct]) =>
+    flowPathFor(ACTORS[id], sc, pct, arcAltitudeFor(ACTORS[id], sc, pct)));
+  renderBorders();
 
   /* Red epicenter rings expanding from the pressuring capital, Civ VI
      style -- the version Bo saw and liked. Bigger percentage = wider,
