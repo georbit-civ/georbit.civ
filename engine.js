@@ -379,9 +379,10 @@ let cubaMap = null, cubaMapLoading = null, cubaMapOpen = false;
 let iraqMap = null, iraqMapOpen = false, iraqMarkers = [], iraqTimer = null, iraqPlaying = false;
 let iranMap = null, iranMapOpen = false, iranMarkers = [], iranTimer = null, iranPlaying = false, iranSeaMarker = null;
 let israelMap = null, israelMapOpen = false, israelMarkers = [], israelTimer = null, israelPlaying = false;
+let sudanMap = null, sudanMapOpen = false, sudanMarkers = [], sudanTimer = null, sudanPlaying = false, sudanControlLayers = {};
 let lastPolyClick = { name:null, time:0 };
 let currentView = 'global'; /* Iraq timeline lives under History only (Bo, 29 Dec 2026) */
-function syncDetailMapHint(){ document.body.classList.toggle('detail-map-open', cubaMapOpen || iraqMapOpen || iranMapOpen || israelMapOpen); }
+function syncDetailMapHint(){ document.body.classList.toggle('detail-map-open', cubaMapOpen || iraqMapOpen || iranMapOpen || israelMapOpen || sudanMapOpen); }
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -979,6 +980,111 @@ function maybeIsraelMap(){
 }
 
 
+
+/* Sudan war timeline map (Bo, 31 Dec 2026): regional hologram map,
+   7 events from Sudan pack, occupation colour phases (schematic regions,
+   not exact frontlines), outside pressure with attribution. */
+const SUDAN_SRC_CFR='https://www.cfr.org/global-conflict-tracker/conflict/power-struggle-sudan/alerts';
+const SUDAN_SRC_CHRON='https://en.wikipedia.org/wiki/List_of_engagements_during_the_Sudanese_civil_war_(2023%E2%80%93present)';
+const SUDAN_EVENTS=[
+ {date:'2023-04-15',lat:15.50,lng:32.56,icon:'🛡️',city:'Khartoum',label:'Fighting breaks out between the army (SAF) and the RSF — war begins in the capital',src:SUDAN_SRC_CHRON,srcName:'Chronology'},
+ {date:'2023-11-04',lat:12.05,lng:24.88,icon:'🛡️',city:'Darfur',label:'RSF takes most of Darfur in the west (Nyala 26 Oct, Geneina 4 Nov)',src:SUDAN_SRC_CHRON,srcName:'Chronology'},
+ {date:'2023-12-18',lat:14.40,lng:33.52,icon:'🛡️',city:'Wad Madani',label:'RSF enters the Gezira capital, farmland south of Khartoum',src:SUDAN_SRC_CHRON,srcName:'Chronology'},
+ {date:'2025-03-25',lat:15.50,lng:32.56,icon:'🛡️',city:'Khartoum',label:'Army retakes the capital (palace 21 Mar, airport 25 Mar); RSF pulls out',src:SUDAN_SRC_CHRON,srcName:'Chronology'},
+ {date:'2025-10-26',lat:13.62,lng:25.35,icon:'💥',city:'El Fasher',label:'After a siege of 500+ days, the last big Darfur city outside RSF control falls to the RSF',src:SUDAN_SRC_CHRON,srcName:'Chronology'},
+ {date:'2026-01-01',lat:13.18,lng:30.22,icon:'🛡️',city:'El-Obeid',label:'2026: heaviest fighting moves to Kordofan and Blue Nile; RSF pushes toward El-Obeid',src:SUDAN_SRC_CFR,srcName:'CFR'},
+ {date:'2026-12-27',lat:12.97,lng:36.16,icon:'💥',city:'Gallabat / Gedaref',label:'Clashes on the Ethiopia border — Sudan calls Ethiopia an “aggressor state”; Ethiopia denies it. Thousands flee, crossing closed',src:SUDAN_SRC_CFR,srcName:'CFR'}
+];
+const sudanT0=Date.parse(SUDAN_EVENTS[0].date), sudanT1=Date.parse('2026-12-30');
+/* Schematic control regions (approx. shapes for reading the phases,
+   labelled as approximate in the legend — not surveyed frontlines). */
+const SUDAN_REGIONS={
+ khartoum:[[16.2,31.9],[16.2,33.2],[15.0,33.4],[14.8,32.0]],
+ darfur:[[16.0,22.0],[16.0,27.5],[11.0,27.8],[10.3,22.4]],
+ gezira:[[15.0,32.4],[15.0,34.3],[13.4,34.0],[13.5,32.6]],
+ kordofan:[[15.2,27.8],[15.2,32.4],[11.8,32.2],[11.5,28.2]],
+ east:[[18.5,34.0],[18.5,38.6],[12.2,38.2],[12.0,34.2]]
+};
+function sudanSetTime(frac){
+  const t=sudanT0+(sudanT1-sudanT0)*frac;
+  let current=null;
+  SUDAN_EVENTS.forEach((ev,i)=>{
+    const on=Date.parse(ev.date)<=t;
+    if(on) current=ev;
+    if(sudanMarkers[i]){ const el=sudanMarkers[i].getElement();
+      if(el){ el.style.display=on?'':'none'; el.classList.toggle('old', on && ev!==current); } }
+  });
+  /* Occupation colour phases */
+  const phase = (name,style)=>{ const l=sudanControlLayers[name]; if(l) l.setStyle(style); };
+  const rsf={color:'#ff2d2d',weight:2,fillColor:'#ff2d2d',fillOpacity:.34};
+  const rsfLight={color:'#ff2d2d',weight:2,fillColor:'#ff2d2d',fillOpacity:.16};
+  const saf={color:'#00f0ff',weight:2,fillColor:'#00f0ff',fillOpacity:.20};
+  const none={color:'#ff2d2d',weight:0,fillOpacity:0};
+  phase('khartoum', t<Date.parse('2025-03-25') ? rsf : saf);
+  phase('darfur', t<Date.parse('2023-11-04') ? rsfLight : rsf);
+  phase('gezira', t<Date.parse('2023-12-18') ? none : (t<Date.parse('2025-03-25') ? rsf : saf));
+  phase('kordofan', t<Date.parse('2026-01-01') ? rsfLight : rsf);
+  phase('east', saf); /* army holds north/east; Gedaref hotspot is a marker only, control unconfirmed */
+  $('sudanDate').textContent=new Date(t).toISOString().slice(0,10);
+  $('sudanEventLabel').innerHTML=current
+    ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
+    : 'Press play — the story starts in April 2023.';
+  $('sudanScrub').value=Math.round(frac*1000);
+}
+function sudanStop(){ sudanPlaying=false; clearInterval(sudanTimer); const b=$('sudanPlay'); if(b)b.textContent='▶'; }
+async function openSudanMap(){
+  if(sudanMapOpen || focusId!=='sudan' || customFocus) return;
+  sudanMapOpen=true;
+  try{ await loadCubaMapLib(); }catch(err){ sudanMapOpen=false; return; }
+  if(focusId!=='sudan'){ sudanMapOpen=false; return; }
+  $('sudanMapWrap').hidden=false; syncDetailMapHint();
+  if(!sudanMap){
+    const bounds=L.latLngBounds([3.5,21.0],[23.0,39.5]); /* regional: neighbors in frame */
+    sudanMap=L.map('sudanMap',{zoomControl:true,minZoom:4,maxZoom:15,maxBounds:bounds.pad(0.15),maxBoundsViscosity:0.85});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(sudanMap);
+    ['Egypt','Libya','Chad','Central African Republic','S. Sudan','Ethiopia','Eritrea'].forEach(name=>{
+      const f=countries.find(x=>countryName(x)===name); if(!f) return;
+      L.geoJSON(f,{style:{color:'#00f0ff',weight:2,opacity:.8,fillColor:'#00f0ff',fillOpacity:0.03}}).addTo(sudanMap);
+    });
+    [['🇪🇬 Egypt',26.8,30.8],['🇹🇩 Chad — Khartoum accuses it of backing RSF; Chad denies',15.0,18.7],['🇪🇹 Ethiopia — “aggressor state” claim, denied',9.1,40.5],['🇪🇷 Eritrea',15.3,38.9],['South Sudan',7.9,30.0]].forEach(([label,lat,lng])=>{
+      L.marker([lat,lng],{interactive:false,icon:L.divIcon({className:'regionLabel',iconSize:[320,24],iconAnchor:[160,12],html:`<span>${label}</span>`})}).addTo(sudanMap);
+    });
+    const sudan=countries.find(f=>countryName(f)==='Sudan');
+    if(sudan) L.geoJSON(sudan,{style:{color:'#ffd700',weight:3,opacity:1,fillColor:'#ffd700',fillOpacity:0.05}}).addTo(sudanMap);
+    for(const [name,coords] of Object.entries(SUDAN_REGIONS))
+      sudanControlLayers[name]=L.polygon(coords,{interactive:false}).addTo(sudanMap);
+    sudanMarkers=SUDAN_EVENTS.map(ev=>{
+      const icon=L.divIcon({className:'sudanEventIcon',iconSize:[170,84],iconAnchor:[85,72],
+        html:`<span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
+      return L.marker([ev.lat,ev.lng],{icon,interactive:false}).addTo(sudanMap);
+    });
+    $('sudanTicks').innerHTML=SUDAN_EVENTS.map(ev=>
+      `<i style="left:${((Date.parse(ev.date)-sudanT0)/(sudanT1-sudanT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
+    $('sudanScrub').addEventListener('input',ev=>{ sudanStop(); sudanSetTime(ev.target.value/1000); });
+    $('sudanPlay').onclick=()=>{
+      if(sudanPlaying){ sudanStop(); return; }
+      sudanPlaying=true; $('sudanPlay').textContent='⏸';
+      let frac=$('sudanScrub').value/1000; if(frac>=0.999) frac=0;
+      sudanTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;sudanStop();} sudanSetTime(frac); },50);
+    };
+    sudanMap.fitBounds(L.latLngBounds([9.5,21.8],[22.2,38.6]));
+    sudanMap.on('zoomend',()=>{ if(sudanMap.getZoom()<=4) closeSudanMap(); });
+  }
+  sudanSetTime($('sudanScrub').value/1000);
+  setTimeout(()=>sudanMap.invalidateSize(),60);
+  wakeUI();
+}
+function closeSudanMap(){
+  if(!sudanMapOpen) return;
+  sudanStop(); sudanMapOpen=false; $('sudanMapWrap').hidden=true; syncDetailMapHint();
+  altitude=1.45; globe.pointOfView({lat:15,lng:30,altitude:1.45},0); wakeUI();
+}
+function maybeSudanMap(){
+  if(focusId==='sudan' && !customFocus && altitude<0.62) openSudanMap();
+  else if(sudanMapOpen && focusId!=='sudan') closeSudanMap();
+}
+
 /* History branch (Bo, 29 Dec 2026): By country (countries only, then
    latest timeline + events newest->oldest) or Choose an era (era ->
    conflicts in that era). No listing everything at once. */
@@ -989,7 +1095,8 @@ const HISTORY_COUNTRIES=[
  {id:'iraq',name:'Iraq',flag:'🇮🇶',events:IRAQ_EVENTS},
  {id:'iran',name:'Iran',flag:'🇮🇷',events:IRAN_EVENTS},
  {id:'israel',name:'Israel',flag:'🇮🇱',events:ISRAEL_EVENTS},
- {id:'cuba',name:'Cuba',flag:'🇨🇺',events:CUBA_EVENTS}
+ {id:'cuba',name:'Cuba',flag:'🇨🇺',events:CUBA_EVENTS},
+ {id:'sudan',name:'Sudan',flag:'🇸🇩',events:SUDAN_EVENTS}
 ];
 let historyMode='country', historyCountry=null, historyEra=null;
 const HISTORY_ERAS=[
@@ -1002,7 +1109,8 @@ const HISTORY_CONFLICTS=[
  {country:'iraq',name:'War against ISIS in Iraq',from:'2014-01-01',to:'2017-12-31'},
  {country:'israel',name:'Israel — Gaza & Lebanon war',from:'2023-01-01',to:'2026-12-31'},
  {country:'iran',name:'Iran — Israel & USA conflict',from:'2024-01-01',to:'2026-12-31'},
- {country:'cuba',name:'US attack on Cuba',from:'2026-01-01',to:'2026-12-31'}
+ {country:'cuba',name:'US attack on Cuba',from:'2026-01-01',to:'2026-12-31'},
+ {country:'sudan',name:'Sudan civil war',from:'2023-01-01',to:'2026-12-31'}
 ];
 function sortedEvents(c){ return [...c.events].sort((a,b)=>b.date.localeCompare(a.date)); }
 function historyEventButton(c,ev,showCountry){
@@ -1069,6 +1177,10 @@ async function openHistoryEvent(id,ev){
     await openIsraelMap();
     israelStop(); israelSetTime((Date.parse(ev.date)-israelT0)/(israelT1-israelT0));
     if(israelMap) israelMap.setView([ev.lat,ev.lng],Math.max(israelMap.getZoom(),9));
+  }else if(id==='sudan'){
+    await openSudanMap();
+    sudanStop(); sudanSetTime((Date.parse(ev.date)-sudanT0)/(sudanT1-sudanT0));
+    if(sudanMap) sudanMap.setView([ev.lat,ev.lng],Math.max(sudanMap.getZoom(),7));
   }else if(id==='cuba'){
     await openCubaMap();
     if(cubaMap) cubaMap.setView([ev.lat,ev.lng],Math.max(cubaMap.getZoom(),9));
@@ -1120,7 +1232,8 @@ function renderLegend(vals, main){
     $('legend').innerHTML = '<span class="legendItem">Following this situation — pressure is added when confirmed by independent sources.</span>';
     return;
   }
-  $('legend').innerHTML = vals.map(([id,pct]) => {
+  const sudanNote = focusId==='sudan' ? '<span class="legendItem">Two armies fight inside Sudan. Outside claims: Sudan accuses UAE and Chad of backing the RSF and calls Ethiopia an “aggressor state” (27 Dec 2026) — all three deny it. Egypt backs the army.</span>' : '';
+  $('legend').innerHTML = sudanNote + vals.map(([id,pct]) => {
     const a = ACTORS[id];
     return `<span class="legendItem${id===main?' main':''}"><img src="${a.flag}" alt="${a.name} flag">${a.name} <b>${pct}%</b></span>`;
   }).join('');
@@ -1141,10 +1254,11 @@ function setFocus(id, move = true){
   if(id!=='iraq' && iraqMapOpen) closeIraqMap();
   if(id!=='iran' && iranMapOpen) closeIranMap();
   if(id!=='israel' && israelMapOpen) closeIsraelMap();
+  if(id!=='sudan' && sudanMapOpen) closeSudanMap();
   focusId = id; customFocus = null;
   const sc = SCENARIOS[id];
   $('question').textContent = sc.question;
-  $('hint').textContent = 'Click any country and see who is pressuring it. Double-click Cuba, Iran or Israel for the detailed map.';
+  $('hint').textContent = 'Click any country and see who is pressuring it. Double-click Cuba, Iran, Israel or Sudan for the detailed map.';
   document.querySelectorAll('[data-focus]').forEach(b =>
     b.classList.toggle('active', b.dataset.focus === id));
   altitude = sc.view.altitude;
@@ -1237,7 +1351,7 @@ async function init(){
   $('globe').addEventListener('pointerdown', () => { controls.autoRotate = false; wakeUI(); }, { passive:true });
   globe.onZoom(pov => {
     altitude = pov.altitude;
-    updateAttackMarker(); maybeCubaMap(); maybeIraqMap(); maybeIranMap(); maybeIsraelMap();
+    updateAttackMarker(); maybeCubaMap(); maybeIraqMap(); maybeIranMap(); maybeIsraelMap(); maybeSudanMap();
     /* Badges shrink gracefully on zoom but stay readable. */
     const s = Math.max(0.68, Math.min(1.15, 0.55 + altitude * 0.3));
     document.documentElement.style.setProperty('--badge-scale', s.toFixed(2));
@@ -1264,6 +1378,7 @@ async function init(){
       else if(hit && hit[0]==='iraq' && currentView==='history') openIraqMap();
       else if(hit && hit[0]==='iran') openIranMap();
       else if(hit && hit[0]==='israel') openIsraelMap();
+      else if(hit && hit[0]==='sudan') openSudanMap();
       else {
         const c = centerOf(f);
         if(c){ altitude = 0.55; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:0.55}, 600); }
@@ -1277,6 +1392,7 @@ async function init(){
     else if(focusId==='iraq' && !customFocus && currentView==='history'){ e.preventDefault(); openIraqMap(); }
     else if(focusId==='iran' && !customFocus){ e.preventDefault(); openIranMap(); }
     else if(focusId==='israel' && !customFocus){ e.preventDefault(); openIsraelMap(); }
+    else if(focusId==='sudan' && !customFocus){ e.preventDefault(); openSudanMap(); }
   });
 
   const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
@@ -1303,6 +1419,7 @@ async function init(){
   $('iraqMapClose').onclick = () => closeIraqMap();
   $('iranMapClose').onclick = () => closeIranMap();
   $('israelMapClose').onclick = () => closeIsraelMap();
+  $('sudanMapClose').onclick = () => closeSudanMap();
   $('hideBtn').onclick = e => { e.stopPropagation(); document.body.classList.add('ui-hidden'); };
   document.querySelectorAll('[data-focus]').forEach(b =>
     b.onclick = () => { setFocus(b.dataset.focus); wakeUI(); });

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GEORBIT — Orbital Influence Scanner</title>
-<link rel="stylesheet" href="style.css?v=20261229-branches-regional">
+<link rel="stylesheet" href="style.css?v=20261231-sudan">
 <script defer src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
-<script defer src="engine.js?v=20261229-branches-regional"></script>
+<script defer src="engine.js?v=20261231-sudan"></script>
 </head>
 <body>
 <div id="globe" aria-label="Interactive globe"></div>
@@ -42,6 +42,16 @@
     <div id="israelTlControls"><button id="israelPlay" type="button" aria-label="Play timeline">▶</button>
       <div id="israelTrack"><input id="israelScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><div id="israelTicks"></div></div>
       <span id="israelDate"></span></div>
+  </div>
+</section>
+<section id="sudanMapWrap" hidden aria-label="Sudan timeline map">
+  <div id="sudanMap"></div>
+  <div id="sudanTimeline" class="glass">
+    <div id="sudanTlHead"><strong>🇸🇩 SUDAN — war timeline</strong><span id="sudanEventLabel"></span><button id="sudanMapClose" type="button">← Back to globe</button></div>
+    <div id="sudanLegend"><span><i class="rsfSwatch"></i>RSF-held (approx.)</span><span><i class="safSwatch"></i>Army-held / retaken</span><span>Outside pressure: Ethiopia, UAE, Chad, Egypt — claims and denials noted, see event source</span></div>
+    <div id="sudanTlControls"><button id="sudanPlay" type="button" aria-label="Play timeline">▶</button>
+      <div id="sudanTrack"><input id="sudanScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><div id="sudanTicks"></div></div>
+      <span id="sudanDate"></span></div>
   </div>
 </section>
 <header id="hudTop" class="glass ui">
