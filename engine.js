@@ -1646,7 +1646,7 @@ function yugoslaviaSetSnapshot(i){
   const viewName=yugoslaviaView==='whole'?'Whole former Yugoslavia':(YU_REPUBLICS.find(r=>r.id===yugoslaviaView)||{}).name;
   $('yugoslaviaSnapshotLabel').innerHTML='<b>'+snap.date+'</b> · '+viewName+' — '+snap.label+'<span class="yuNote">'+snap.note+'</span>';
   $('yugoslaviaSource').innerHTML='Source: <a href="'+YU_SRC_FILM+'" target="_blank" rel="noopener noreferrer">BBC “The Death of Yugoslavia” series ↗</a>, <a href="'+YU_SRC_BRIT+'" target="_blank" rel="noopener noreferrer">Britannica ↗</a>, <a href="'+YU_SRC_UN+'" target="_blank" rel="noopener noreferrer">UN/ICTY ↗</a>. Borders: Natural Earth 50m (public domain). Control zones are schematic, approx. Colours show who controlled the ground in the sources, not legal status; disputed claims are attributed in the text.';
-  const evs=YU_EVENTS.filter(e=>e.date<=snap.date && (yugoslaviaView==='whole'||e.rep===yugoslaviaView)).slice(-5).reverse();
+  const evs=YU_EVENTS.filter(e=>e.date<=snap.date && (yugoslaviaView==='whole'||e.rep===yugoslaviaView)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5); /* newest first, by event date */
   $('yugoslaviaEvents').innerHTML=evs.length?evs.map(e=>'<div><b>'+e.date+'</b> '+e.icon+' <b>'+e.city+'</b> — '+e.label+' · <a href="'+e.src+'" target="_blank" rel="noopener noreferrer">'+e.srcName+' ↗</a></div>').join('')
     :'<div>Press play — the story starts in 1990.</div>';
   if(!yugoslaviaMap) return;
@@ -1684,11 +1684,15 @@ function yugoslaviaSetSnapshot(i){
 function yugoslaviaSetView(view){
   yugoslaviaView=view;
   document.querySelectorAll('#yugoslaviaViews button').forEach(b=>b.classList.toggle('active',b.dataset.yuView===view));
+  if(yugoslaviaMap){
+    /* View first, layers second: polygons/markers added before Leaflet
+       has a view never render (same root cause as Iran, 2 Jan 2027). */
+    yugoslaviaMap.invalidateSize();
+    const bar=$('yugoslaviaTimeline').getBoundingClientRect().height||0;
+    const bounds=view==='whole'?[[40.7,13.2],[46.9,23.2]]:(YU_REPUBLICS.find(r=>r.id===view)||{}).bounds;
+    if(bounds) yugoslaviaMap.fitBounds(bounds,{animate:false,paddingTopLeft:[10,10],paddingBottomRight:[10,bar+16]});
+  }
   yugoslaviaSetSnapshot(yugoslaviaIndex);
-  if(!yugoslaviaMap) return;
-  const bar=$('yugoslaviaTimeline').getBoundingClientRect().height||0;
-  const bounds=view==='whole'?[[40.7,13.2],[46.9,23.2]]:(YU_REPUBLICS.find(r=>r.id===view)||{}).bounds;
-  if(bounds) yugoslaviaMap.fitBounds(bounds,{animate:false,paddingTopLeft:[10,10],paddingBottomRight:[10,bar+16]});
 }
 function yugoslaviaTogglePlay(){
   if(yugoslaviaPlaying){ yugoslaviaStop(); return; }
@@ -1708,11 +1712,11 @@ async function openYugoslaviaMap(view,snapIndex){
   yugoslaviaMapOpen=true;
   try{
     await loadCubaMapLib();
-    if(!window.YUGOSLAVIA_GEO) await loadScriptOnce('yugoslavia-data.js?v=20270102-yugoslavia-test-v26');
+    if(!window.YUGOSLAVIA_GEO) await loadScriptOnce('yugoslavia-data.js?v=20270102-yugoslavia-fix-v27');
   }catch(err){ yugoslaviaMapOpen=false; return; }
   $('yugoslaviaMapWrap').hidden=false; syncDetailMapHint();
   if(!yugoslaviaMap){
-    yugoslaviaMap=L.map('yugoslaviaMap',{zoomControl:true,zoomSnap:.25,minZoom:5,maxZoom:15});
+    yugoslaviaMap=L.map('yugoslaviaMap',{zoomControl:true,zoomSnap:.25,minZoom:5,maxZoom:15,center:[43.9,18.4],zoom:6}); /* center+zoom up front, see Iran note */
     const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(yugoslaviaMap);
     let tileErr=0; tiles.on('tileerror',()=>{ if(++tileErr===3){ yugoslaviaMap.removeLayer(tiles);
@@ -1793,7 +1797,9 @@ function renderHistory(){
   if(historyMode==='country'){
     /* Countries only first — no event metež. Selected country expands
        below with events newest -> oldest. */
-    $('historyList').innerHTML=HISTORY_COUNTRIES.map(c=>{
+    /* Descending by when it happened (latest event), not insertion order (Bo). */
+    const historyCountries=[...HISTORY_COUNTRIES].sort((a,b)=>sortedEvents(b)[0].date.localeCompare(sortedEvents(a)[0].date));
+    $('historyList').innerHTML=historyCountries.map(c=>{
       const evs=sortedEvents(c), open=historyCountry===c.id;
       return `<div class="historyCountry"><button type="button" data-history-open="${c.id}" aria-expanded="${open}">${c.flag} ${c.name}<small>${evs.length} events · latest ${evs[0].date}</small></button>`+
         (open?evs.map(ev=>historyEventButton(c,ev,false)).join(''):'')+'</div>';
@@ -1805,7 +1811,7 @@ function renderHistory(){
     }).join('');
   }else{
     const era=HISTORY_ERAS.find(x=>x.id===historyEra);
-    const conflicts=HISTORY_CONFLICTS.filter(x=>x.from<=era.to && x.to>=era.from);
+    const conflicts=HISTORY_CONFLICTS.filter(x=>x.from<=era.to && x.to>=era.from).sort((a,b)=>b.to.localeCompare(a.to)||b.from.localeCompare(a.from)); /* newest first */
     $('historyList').innerHTML=`<button class="historyBack" type="button" data-history-eras>← Choose an era</button><div class="historyPrompt">${era.name} conflicts</div>`+
       conflicts.map((x,i)=>{const c=HISTORY_COUNTRIES.find(y=>y.id===x.country);
         return `<button class="historyEra" type="button" data-history-conflict="${i}">${c.flag} ${x.name}<small>${x.from.slice(0,4)}–${x.to.slice(0,4)}</small></button>`;}).join('');

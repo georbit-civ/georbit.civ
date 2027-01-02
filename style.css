@@ -509,6 +509,7 @@ body.detail-map-open #historyMenu{display:none !important}
 #yugoslaviaMapWrap{position:fixed;inset:0;z-index:5;background:#010308}
 #yugoslaviaMapWrap[hidden]{display:none}
 #yugoslaviaMap{position:absolute;inset:0;background:#07304a}
+#yugoslaviaMap .leaflet-tile{filter:invert(1) hue-rotate(180deg) saturate(.75) brightness(.92) contrast(.92)} /* dark hologram, same as other detailed maps */
 #yugoslaviaTimeline{position:absolute;left:14px;right:14px;bottom:14px;z-index:600;padding:10px 14px;color:#fff;transition:transform .35s ease,opacity .35s ease}
 #yugoslaviaTimeline.tl-hidden{transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none}
 #yugoslaviaTlHead{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px;flex-wrap:wrap}
