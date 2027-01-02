@@ -1050,7 +1050,7 @@ async function openSudanMap(){
   $('sudanMapWrap').hidden=false; syncDetailMapHint();
   if(!sudanMap){
     const bounds=L.latLngBounds([8.0,20.0],[23.5,40.0]); /* Sudan fills the frame, neighbors at edges */
-    sudanMap=L.map('sudanMap',{zoomControl:true,minZoom:5,maxZoom:15,maxBounds:bounds.pad(0.1),maxBoundsViscosity:0.9,renderer:L.canvas({padding:.5})});
+    sudanMap=L.map('sudanMap',{zoomControl:true,zoomSnap:.25,minZoom:5,maxZoom:15,maxBounds:bounds.pad(0.1),maxBoundsViscosity:0.9,renderer:L.canvas({padding:.5})});
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(sudanMap);
     ['Egypt','Libya','Chad','Central African Republic','S. Sudan','Ethiopia','Eritrea'].forEach(name=>{
@@ -1078,12 +1078,11 @@ async function openSudanMap(){
     $('sudanPlay').onclick=()=>sudanTogglePlay();
     sudanMap.on('zoomend',()=>{ if(sudanMap.getZoom()<=4) closeSudanMap(); });
   }
-  sudanSetTime($('sudanScrub').value/1000);
-  /* Center Sudan every open (ultrawide fitBounds showed Niger->Yemen, Bo screenshot) */
-  setTimeout(()=>{ sudanMap.invalidateSize(); sudanMap.setView([15.2,30.2], window.innerWidth<760?5:6); },60);
-  /* Something must visibly happen: autoplay the story from the start */
-  if($('sudanScrub').value/1000>=0.999) $('sudanScrub').value=0;
-  if(!sudanPlaying) setTimeout(()=>{ if(sudanMapOpen && !sudanPlaying) sudanTogglePlay(); },350);
+  /* Every open restarts visibly: Sudan fills frame, timeline from 2023 */
+  sudanStop(); $('sudanScrub').value=0; sudanSetTime(0);
+  const sudanView=()=>{ sudanMap.invalidateSize(); sudanMap.setView([15.3,30.0], window.innerWidth<760?5.5:6.5,{animate:false}); };
+  sudanView(); setTimeout(sudanView,80); setTimeout(sudanView,450);
+  setTimeout(()=>{ if(sudanMapOpen && !sudanPlaying) sudanTogglePlay(); },500);
   wakeUI();
 }
 function closeSudanMap(){
