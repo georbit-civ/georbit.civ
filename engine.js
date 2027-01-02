@@ -380,7 +380,7 @@ let iraqMap = null, iraqMapOpen = false, iraqMarkers = [], iraqTimer = null, ira
 let iranMap = null, iranMapOpen = false, iranMarkers = [], iranTimer = null, iranPlaying = false, iranSeaMarker = null;
 let israelMap = null, israelMapOpen = false, israelMarkers = [], israelTimer = null, israelPlaying = false;
 let sudanMap = null, sudanMapOpen = false, sudanMarkers = [], sudanTimer = null, sudanPlaying = false, sudanControlLayers = {};
-let ukraineMap = null, ukraineMapOpen = false, ukraineMarkers = [], ukraineTimer = null, ukrainePlaying = false, ukraineControlLayers = {};
+let ukraineMap = null, ukraineMapOpen = false, ukraineMarkers = [], ukraineTimer = null, ukrainePlaying = false, ukraineControlLayers = {}, ukrainePhaseLayers = [];
 let lastPolyClick = { name:null, time:0 };
 let currentView = 'global'; /* Iraq timeline lives under History only (Bo, 29 Dec 2026) */
 function syncDetailMapHint(){ const open=cubaMapOpen || iraqMapOpen || iranMapOpen || israelMapOpen || sudanMapOpen || ukraineMapOpen; document.body.classList.toggle('detail-map-open', open); if(!open && typeof resetTimelineBars==='function') resetTimelineBars(); }
@@ -1226,15 +1226,66 @@ const UKRAINE_EVENTS=[
  {date:'2026-12-27',lat:50.45,lng:30.52,icon:'🚀',city:'Kyiv',label:'Russian attacks kill 12 in Ukraine; pressure stays highest',src:UKRAINE_SRC_AP,srcName:'AP'}
 ];
 const ukraineT0=Date.parse(UKRAINE_EVENTS[0].date), ukraineT1=Date.parse('2026-12-31');
+/* Occupation phases drawn by hand from the shape Bo showed
+   (panels 2022-02-23 / 03-31 / 05-20 / 10-01 / 11-11, 2023-12-31,
+   2026-12-31): hatched Crimea + Donbas held before 2022, solid red
+   for the 2022 advances, shrinking on the Kyiv / Kharkiv / Kherson
+   withdrawals, small later advances. Schematic approx. only -- own
+   drawn shapes, no DeepStateMap data (permission still pending),
+   not an exact frontline. */
+function ukrJagged(coords,amp){
+  const out=[];
+  coords.forEach((c,i)=>{
+    const n=coords[(i+1)%coords.length];
+    out.push(c);
+    const mx=(c[0]+n[0])/2,my=(c[1]+n[1])/2,dx=n[0]-c[0],dy=n[1]-c[1];
+    const len=Math.hypot(dx,dy)||1,off=Math.sin(i*12.9898)*amp;
+    out.push([mx-dy/len*off,my+dx/len*off]);
+    const qx=c[0]+dx*.25,qy=c[1]+dy*.25,off2=Math.cos(i*7.233)*amp*.6;
+    out.push([qx-dy/len*off2,qy+dx/len*off2]);
+  });
+  return out;
+}
+const UKR_CRIMEA=[[46.18,32.55],[46.02,33.15],[46.12,33.85],[45.92,34.65],[45.78,35.45],[45.62,36.15],[45.48,36.65],[45.18,36.55],[44.92,36.05],[44.62,35.15],[44.38,34.55],[44.40,33.85],[44.58,33.35],[44.95,32.85],[45.35,32.45],[45.85,32.35]];
+const UKR_DONBAS_PRE=[[49.15,38.05],[48.95,38.75],[48.75,39.45],[48.35,39.85],[47.95,39.75],[47.55,39.35],[47.15,38.95],[47.05,38.25],[47.25,37.85],[47.75,37.65],[48.15,37.75],[48.55,37.95],[48.95,37.85]];
+const UKR_HATCH=[{c:UKR_CRIMEA,hatch:true},{c:UKR_DONBAS_PRE,hatch:true}];
+const UKR_NORTH=[[51.72,29.15],[51.78,30.05],[51.62,30.95],[51.38,31.75],[51.05,32.55],[50.72,32.85],[50.42,32.25],[50.38,31.45],[50.52,30.75],[50.72,30.05],[50.95,29.35],[51.35,29.02]];
+const UKR_SUMY=[[51.55,32.9],[51.45,33.9],[51.15,34.85],[50.85,35.15],[50.55,34.45],[50.62,33.55],[50.95,32.95]];
+const UKR_KHARKIV_BIG=[[50.48,35.85],[50.52,36.85],[50.28,37.85],[49.82,38.28],[49.28,38.05],[48.98,37.45],[49.22,36.75],[49.72,36.15],[50.12,35.78]];
+const UKR_KHARKIV_MID=[[50.48,36.15],[50.45,37.35],[50.05,38.05],[49.55,38.15],[49.25,37.55],[49.55,36.85],[50.02,36.35]];
+const UKR_KHARKIV_TINY=[[50.42,37.15],[50.38,38.02],[49.95,38.25],[49.62,37.95],[49.78,37.35],[50.08,37.05]];
+const UKR_SOUTH_MAR=[[47.72,31.85],[47.68,32.95],[47.52,34.15],[47.38,35.35],[47.28,36.55],[47.18,37.75],[46.92,38.15],[46.62,37.45],[46.52,36.15],[46.48,34.85],[46.42,33.55],[46.48,32.55],[46.72,31.72],[47.25,31.58]];
+const UKR_EAST_SOUTH_MAY=[[49.55,37.15],[49.72,38.15],[49.35,39.15],[48.75,39.95],[48.05,40.05],[47.45,39.55],[47.12,38.55],[46.92,37.85],[46.58,37.25],[46.5,35.95],[46.45,34.65],[46.42,33.45],[46.55,32.45],[46.82,31.68],[47.28,31.6],[47.62,32.35],[47.55,33.65],[47.42,34.95],[47.55,36.15],[47.85,37.05],[48.35,37.25],[48.95,36.95]];
+const UKR_EAST_SOUTH_OCT=[[49.85,37.35],[49.95,38.25],[49.55,39.25],[48.85,39.98],[48.05,40.05],[47.45,39.55],[47.12,38.55],[46.92,37.85],[46.58,37.25],[46.5,35.95],[46.45,34.65],[46.42,33.45],[46.55,32.45],[46.82,31.68],[47.28,31.6],[47.62,32.35],[47.55,33.65],[47.42,34.95],[47.55,36.15],[47.85,37.05],[48.35,37.25],[48.95,36.95],[49.45,37.05]];
+const UKR_EAST_SOUTH_NOV=[[49.85,37.35],[49.95,38.25],[49.55,39.25],[48.85,39.98],[48.05,40.05],[47.45,39.55],[47.12,38.55],[46.92,37.85],[46.58,37.25],[46.5,35.95],[46.45,34.65],[46.42,33.55],[46.52,32.78],[46.92,32.82],[47.32,33.05],[47.55,33.85],[47.42,34.95],[47.55,36.15],[47.85,37.05],[48.35,37.25],[48.95,36.95],[49.45,37.05]];
+const UKR_EAST_SOUTH_2023=[[49.85,37.3],[49.95,38.25],[49.55,39.25],[48.85,39.98],[48.05,40.05],[47.45,39.55],[47.12,38.55],[46.92,37.85],[46.58,37.25],[46.5,35.95],[46.45,34.65],[46.42,33.55],[46.52,32.78],[46.92,32.82],[47.32,33.05],[47.55,33.85],[47.42,34.95],[47.55,36.05],[47.82,36.92],[48.18,37.42],[48.62,37.82],[49.05,37.55],[49.45,37.05]];
+const UKR_EAST_SOUTH_2026=[[49.92,37.18],[50.02,38.22],[49.62,39.28],[48.88,39.98],[48.05,40.05],[47.45,39.55],[47.12,38.55],[46.92,37.85],[46.58,37.25],[46.5,35.95],[46.45,34.65],[46.42,33.55],[46.52,32.78],[46.92,32.82],[47.32,33.05],[47.55,33.85],[47.42,34.95],[47.55,36.0],[47.85,36.78],[48.22,37.05],[48.55,37.55],[48.92,37.42],[49.35,37.02],[49.68,37.0]];
+const UKR_SUMY_POCKET=[[51.28,34.5],[51.3,35.18],[51.05,35.3],[50.92,34.68]];
+const UKR_KHARKIV_NORTH=[[50.48,36.32],[50.5,37.08],[50.24,37.18],[50.12,36.52]];
+const UKR_FRONT_2026=[[50.35,37.2],[49.85,37.35],[49.45,37.05],[48.92,37.42],[48.55,37.55],[48.22,37.05],[47.85,36.78],[47.55,36.0],[47.42,34.95],[47.55,33.85],[47.32,33.05],[46.92,32.82]];
+const UKRAINE_PHASES=[
+ {date:'2014-03-18',polys:[{c:UKR_CRIMEA,hatch:true}]},
+ {date:'2015-02-18',polys:UKR_HATCH},
+ {date:'2022-02-23',polys:UKR_HATCH},
+ {date:'2022-03-31',polys:[...UKR_HATCH,{c:UKR_NORTH},{c:UKR_SUMY},{c:UKR_KHARKIV_BIG},{c:UKR_SOUTH_MAR}]},
+ {date:'2022-05-20',polys:[...UKR_HATCH,{c:UKR_KHARKIV_MID},{c:UKR_EAST_SOUTH_MAY}]},
+ {date:'2022-10-01',polys:[...UKR_HATCH,{c:UKR_KHARKIV_TINY},{c:UKR_EAST_SOUTH_OCT}]},
+ {date:'2022-11-11',polys:[...UKR_HATCH,{c:UKR_KHARKIV_TINY},{c:UKR_EAST_SOUTH_NOV}]},
+ {date:'2023-12-31',polys:[...UKR_HATCH,{c:UKR_KHARKIV_TINY},{c:UKR_EAST_SOUTH_2023}]},
+ {date:'2026-12-31',polys:[...UKR_HATCH,{c:UKR_KHARKIV_TINY},{c:UKR_KHARKIV_NORTH},{c:UKR_SUMY_POCKET},{c:UKR_EAST_SOUTH_2026}],front:UKR_FRONT_2026}
+];
 const UKRAINE_REGIONS={
- crimea:{coords:[[46.15,32.45],[46.05,33.6],[45.75,35.4],[45.45,36.65],[44.75,36.6],[44.38,34.6],[44.42,33.4],[45.15,32.5]],keys:[['2014-03-18',.35],['2014-04-12',1]]},
- donbas:{coords:[[50.05,37.2],[49.85,38.6],[49.3,39.9],[48.4,40.15],[47.35,39.7],[46.95,38.2],[47.15,37.3],[47.9,37.05],[48.7,37.3],[49.5,36.95]],keys:[['2014-03-18',0],['2014-04-12',.45],['2015-02-18',.55],['2022-02-24',1]]},
- south:{coords:[[47.45,32.7],[47.3,34.8],[47.15,36.6],[46.95,37.75],[46.55,37.5],[46.45,35.2],[46.35,33.2],[46.5,32.75]],keys:[['2022-02-24',0],['2022-03-02',.7],['2022-05-20',1]]},
- khersonWest:{coords:[[47.15,31.55],[47.05,32.35],[46.85,32.7],[46.45,32.55],[46.4,31.75],[46.8,31.5]],keys:[['2022-02-24',0],['2022-03-02',1],['2022-11-11',0]]},
- kharkiv:{coords:[[50.45,36.1],[50.4,37.9],[49.9,38.15],[49.35,37.5],[49.55,36.35],[49.95,35.95]],keys:[['2022-02-24',0],['2022-03-02',1],['2022-09-10',.15]]},
- kyivNorth:{coords:[[51.65,29.7],[51.55,31.6],[51.05,32.1],[50.55,31.2],[50.6,30.1],[51.1,29.55]],keys:[['2022-02-24',0],['2022-03-02',1],['2022-04-02',0]]},
  kursk:{cyan:true,coords:[[51.55,34.9],[51.5,35.85],[51.05,35.95],[50.95,35.15],[51.2,34.85]],keys:[['2024-08-06',0],['2024-08-20',1],['2025-03-12',0]]}
 };
+function ukrainePhaseWeights(t){
+  const pts=UKRAINE_PHASES.map(ph=>Date.parse(ph.date));
+  if(t<=pts[0]) return UKRAINE_PHASES.map((_,i)=>i===0?1:0);
+  for(let i=1;i<pts.length;i++){
+    if(t<=pts[i]){ const f=(t-pts[i-1])/(pts[i]-pts[i-1]);
+      return UKRAINE_PHASES.map((_,j)=>j===i-1?1-f:j===i?f:0); }
+  }
+  return UKRAINE_PHASES.map((_,i)=>i===pts.length-1?1:0);
+}
 /* Event-paced timeline (Bo's phenomenal flow): every event gets an equal
    slice of the bar, date interpolates inside the slice -- no long empty
    2014->2022 walk, occupation visibly grows/shrinks segment by segment. */
@@ -1280,6 +1331,17 @@ function ukraineSetTime(frac){ tlSync('ukraine',frac);
       ? {color:'#00f0ff',weight:4*lv,opacity:lv,fillColor:'#00c8ff',fillOpacity:.5*lv}
       : {color:'#ff4040',weight:4*lv,opacity:lv,fillColor:'#ff1a1a',fillOpacity:.62*lv});
   }
+  const phaseW=ukrainePhaseWeights(t);
+  ukrainePhaseLayers.forEach((layers,i)=>{
+    const w=phaseW[i]||0;
+    layers.forEach(({layer,hatch,line})=>{
+      if(line){ layer.setStyle({color:'#ffe600',weight:3,opacity:.9*w,dashArray:'7 6'}); return; }
+      layer.setStyle(hatch
+        ? {color:'#ff6b6b',weight:2.5,opacity:w,fillColor:'#8f0f0f',fillOpacity:.88*w}
+        : {color:'#ff4040',weight:2.5,opacity:w,fillColor:'#e01414',fillOpacity:.66*w});
+      if(hatch){ const el=layer.getElement(); if(el) el.setAttribute('fill','url(#ukrHatch)'); }
+    });
+  });
   $('ukraineDate').textContent=new Date(t).toISOString().slice(0,10);
   $('ukraineEventLabel').innerHTML=current
     ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
@@ -1312,6 +1374,19 @@ async function openUkraineMap(){
       L.geoJSON(ukraine,{style:{color:'#ffd700',weight:5,opacity:1,fillColor:'#ffd700',fillOpacity:0}}).addTo(ukraineMap); }
     for(const [name,r] of Object.entries(UKRAINE_REGIONS))
       ukraineControlLayers[name]=L.polygon(r.coords,{interactive:false}).addTo(ukraineMap);
+    ukrainePhaseLayers=UKRAINE_PHASES.map(ph=>{
+      const layers=ph.polys.map(poly=>({hatch:!!poly.hatch,
+        layer:L.polygon(ukrJagged(poly.c,.055),{interactive:false}).addTo(ukraineMap)}));
+      if(ph.front) layers.push({line:true,
+        layer:L.polyline(ukrJagged(ph.front,.03),{interactive:false}).addTo(ukraineMap)});
+      return layers;
+    });
+    const ukrSvg=ukraineMap.getPanes().overlayPane.querySelector('svg');
+    if(ukrSvg && !ukrSvg.querySelector('#ukrHatch')){
+      const defs=document.createElementNS('http://www.w3.org/2000/svg','defs');
+      defs.innerHTML='<pattern id="ukrHatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="rgba(120,8,8,.82)"/><line x1="0" y1="0" x2="0" y2="9" stroke="#ff5a5a" stroke-width="3"/></pattern>';
+      ukrSvg.insertBefore(defs,ukrSvg.firstChild);
+    }
     [['🔴 RUSSIA-HELD',48.4,38.6,'rsfZoneLabel'],['🔵 UKRAINE',49.6,27.5,'safZoneLabel']].forEach(([label,lat,lng,cls])=>{
       L.marker([lat,lng],{interactive:false,zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[260,40],iconAnchor:[130,20],html:`<span>${label}</span>`})}).addTo(ukraineMap);
     });
