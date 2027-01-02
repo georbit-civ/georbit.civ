@@ -647,15 +647,30 @@ function updateAttackMarker(){
    only when zoomed close to Cuba. Leaflet + OpenStreetMap tiles are lazy
    loaded on first close zoom, so the planet carries no extra weight.
    Zooming the map out past Cuba (or Back button) returns to globe. */
+/* Global detailed-map view (Bo, 2 Jan 2027): every open re-centres on
+   the country (no leftover pan/zoom from last time), with room for the
+   timeline bar. Immediate only -- delayed refits would override the
+   History event centring that runs right after open. */
+function detailView(map,bounds,barId){
+  if(!map) return;
+  map.invalidateSize();
+  const bar=barId?$(barId):null;
+  const bh=bar?bar.getBoundingClientRect().height:0;
+  map.fitBounds(bounds,{animate:false,paddingTopLeft:[12,12],paddingBottomRight:[12,bh+18]});
+  map.invalidateSize();
+}
+function focusLabel(map,label,lat,lng){
+  L.marker([lat,lng],{interactive:false,zIndexOffset:850,icon:L.divIcon({className:'focusCountryLabel',iconSize:[260,34],iconAnchor:[130,17],html:`<span>${label}</span>`})}).addTo(map);
+}
 function loadCubaMapLib(){
   if(window.L) return Promise.resolve();
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-ukraine-tiles-v10';
+    css.href='vendor/leaflet.css?v=20270102-detail-maps-v11';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-ukraine-tiles-v10';
+    js.src='vendor/leaflet.js?v=20270102-detail-maps-v11';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -676,14 +691,13 @@ async function openCubaMap(){
     }).addTo(cubaMap);
     const cuba = countries.find(f=>countryName(f)==='Cuba');
     if(cuba) L.geoJSON(cuba,{ style:{ color:'#ffd700', weight:3, opacity:1,
-      fillColor:'#ffd700', fillOpacity:0.10 } }).addTo(cubaMap);
+      fillColor:'#ffd700', fillOpacity:0.16 } }).addTo(cubaMap);
+    focusLabel(cubaMap,'🇨🇺 CUBA',21.6,-78.5);
     const icon = L.divIcon({ className:'cubaAttackIcon', iconSize:[190,96], iconAnchor:[95,82],
       html:'<span class="plane">✈</span><span class="boom">💥</span><span class="tag">Port of Havana · 28 Dec 2026</span>' });
-    L.marker([23.11,-82.37],{ icon, interactive:false }).addTo(cubaMap);
-    cubaMap.fitBounds(bounds);
-    cubaMap.on('zoomend',()=>{ if(cubaMap.getZoom()<=6) closeCubaMap(); });
+    L.marker([23.11,-82.37],{ icon, interactive:false, zIndexOffset:1000 }).addTo(cubaMap);
   }
-  setTimeout(()=>cubaMap.invalidateSize(),60);
+  detailView(cubaMap,[[19.8,-85.0],[23.4,-74.0]],'cubaMapBar');
   wakeUI();
 }
 function closeCubaMap(){
@@ -775,11 +789,12 @@ async function openIraqMap(){
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(iraqMap);
     const iraq=countries.find(f=>countryName(f)==='Iraq');
-    if(iraq) L.geoJSON(iraq,{style:{color:'#ffd700',weight:3,opacity:1,fillColor:'#ffd700',fillOpacity:0.10}}).addTo(iraqMap);
+    if(iraq) L.geoJSON(iraq,{style:{color:'#ffd700',weight:3,opacity:1,fillColor:'#ffd700',fillOpacity:0.16}}).addTo(iraqMap);
+    focusLabel(iraqMap,'🇮🇶 IRAQ',32.2,43.2);
     iraqMarkers=IRAQ_EVENTS.map(e=>{
       const icon=L.divIcon({className:'iraqEventIcon',iconSize:[150,84],iconAnchor:[75,72],
-        html:`<span class="weapon">${e.icon}</span><span class="boom">💥</span><span class="tag">${e.city} · ${e.date}</span>`});
-      return L.marker([e.lat,e.lng],{icon,interactive:false}).addTo(iraqMap);
+        html:`<span class="ring"></span><span class="weapon">${e.icon}</span><span class="boom">💥</span><span class="tag">${e.city} · ${e.date}</span>`});
+      return L.marker([e.lat,e.lng],{icon,interactive:false,zIndexOffset:1000}).addTo(iraqMap);
     });
     $('iraqTicks').innerHTML=IRAQ_EVENTS.map(e=>
       `<i style="left:${((Date.parse(e.date)-iraqT0)/(iraqT1-iraqT0)*100).toFixed(2)}%" title="${e.date} ${e.city}"></i>`).join('');
@@ -791,9 +806,8 @@ async function openIraqMap(){
       let frac=$('iraqScrub').value/1000; if(frac>=0.999) frac=0;
       iraqTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;iraqStop();} iraqSetTime(frac); },50);
     };
-    iraqMap.fitBounds(bounds);
-    iraqMap.on('zoomend',()=>{ if(iraqMap.getZoom()<=5) closeIraqMap(); });
   }
+  detailView(iraqMap,[[29.0,38.8],[37.4,48.8]],'iraqTimeline');
   iraqSetTime($('iraqScrub').value/1000);
   setTimeout(()=>iraqMap.invalidateSize(),60);
   wakeUI();
@@ -867,32 +881,33 @@ async function openIranMap(){
   if(focusId!=='iran'){ iranMapOpen=false; return; }
   $('iranMapWrap').hidden=false; syncDetailMapHint();
   if(!iranMap){
-    const bounds=L.latLngBounds([21.0,32.0],[40.5,64.5]); /* regional: Israel, Iraq, Gulf, Hormuz, sea */
+    const bounds=L.latLngBounds([21.5,33.5],[40.0,63.8]); /* regional: Israel, Iraq, Gulf, Hormuz, sea */
     iranMap=L.map('iranMap',{zoomControl:true,minZoom:4,maxZoom:15,});
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(iranMap);
     const iran=countries.find(f=>countryName(f)==='Iran');
-    if(iran) L.geoJSON(iran,{style:{color:'#ffd700',weight:3,opacity:1,fillColor:'#ffd700',fillOpacity:0.10}}).addTo(iranMap);
+    if(iran) L.geoJSON(iran,{style:{color:'#ffd700',weight:3,opacity:1,fillColor:'#ffd700',fillOpacity:0.16}}).addTo(iranMap);
+    focusLabel(iranMap,'🇮🇷 IRAN',32.8,53.5);
     /* Neighboring conflict countries stay in frame (Bo): Israel, Iraq and
        the Gulf states outlined cyan with plain labels. */
     ['Israel','Iraq','Saudi Arabia','United Arab Emirates','Qatar','Kuwait','Oman','Bahrain','Lebanon','Syria','Jordan'].forEach(name=>{
       const f=countries.find(x=>countryName(x)===name); if(!f) return;
-      L.geoJSON(f,{style:{color:'#00f0ff',weight:2,opacity:.85,fillColor:'#00f0ff',fillOpacity:0.04}}).addTo(iranMap);
+      L.geoJSON(f,{style:{color:'#00f0ff',weight:2,opacity:.85,fillColor:'#00f0ff',fillOpacity:0.08}}).addTo(iranMap);
     });
     [['🇮🇱 Israel',31.2,35.0],['🇮🇶 Iraq',33.2,44.4],['Saudi Arabia',24.6,45.1],['UAE',24.2,54.3],['Qatar',25.3,51.2],['Kuwait',29.3,47.5],['Oman',21.5,57.0]].forEach(([label,lat,lng])=>{
-      L.marker([lat,lng],{interactive:false,icon:L.divIcon({className:'regionLabel',iconSize:[150,24],iconAnchor:[75,12],html:`<span>${label}</span>`})}).addTo(iranMap);
+      L.marker([lat,lng],{interactive:false,zIndexOffset:800,icon:L.divIcon({className:'regionLabel',iconSize:[150,24],iconAnchor:[75,12],html:`<span>${label}</span>`})}).addTo(iranMap);
     });
     /* Strait of Hormuz: always labeled, key chokepoint. */
     L.circle([26.56,56.25],{radius:65000,color:'#ff2d2d',weight:2,fillColor:'#ff2d2d',fillOpacity:.12}).addTo(iranMap);
-    L.marker([26.56,56.25],{interactive:false,icon:L.divIcon({className:'hormuzLabel',iconSize:[190,30],iconAnchor:[95,42],html:'<span>🌊 Strait of Hormuz</span>'})}).addTo(iranMap);
+    L.marker([26.56,56.25],{interactive:false,zIndexOffset:900,icon:L.divIcon({className:'hormuzLabel',iconSize:[190,30],iconAnchor:[95,42],html:'<span>🌊 Strait of Hormuz</span>'})}).addTo(iranMap);
     /* USA attacked from the sea (22 Jun 2025 submarine Tomahawks at Isfahan):
        marker sits in the sea, exact spot was not disclosed. */
-    iranSeaMarker=L.marker([22.6,59.8],{interactive:false,icon:L.divIcon({className:'usaSeaLabel',iconSize:[230,64],iconAnchor:[115,32],
+    iranSeaMarker=L.marker([22.6,59.8],{interactive:false,zIndexOffset:900,icon:L.divIcon({className:'usaSeaLabel',iconSize:[230,64],iconAnchor:[115,32],
       html:'<span>🚀 🇺🇸 USA — attack from the sea<br><small>submarine missiles · 22 Jun 2025 · exact spot not disclosed</small></span>'})}).addTo(iranMap);
     iranMarkers=IRAN_EVENTS.map(ev=>{
       const icon=L.divIcon({className:'iranEventIcon',iconSize:[150,84],iconAnchor:[75,72],
         html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
-      return L.marker([ev.lat,ev.lng],{icon,interactive:false}).addTo(iranMap);
+      return L.marker([ev.lat,ev.lng],{icon,interactive:false,zIndexOffset:1000}).addTo(iranMap);
     });
     $('iranTicks').innerHTML=IRAN_EVENTS.map(ev=>
       `<i style="left:${((Date.parse(ev.date)-iranT0)/(iranT1-iranT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
@@ -904,9 +919,8 @@ async function openIranMap(){
       let frac=$('iranScrub').value/1000; if(frac>=0.999) frac=0;
       iranTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;iranStop();} iranSetTime(frac); },50);
     };
-    iranMap.fitBounds(bounds);
-    iranMap.on('zoomend',()=>{ if(iranMap.getZoom()<=4) closeIranMap(); });
   }
+  detailView(iranMap,[[21.5,33.5],[40.0,63.8]],'iranTimeline');
   iranSetTime($('iranScrub').value/1000);
   setTimeout(()=>iranMap.invalidateSize(),60);
   wakeUI();
@@ -976,11 +990,12 @@ async function openIsraelMap(){
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(israelMap);
     const israel=countries.find(f=>countryName(f)==='Israel');
-    if(israel) L.geoJSON(israel,{style:{color:'#ffd700',weight:3,opacity:1,fillColor:'#ffd700',fillOpacity:0.10}}).addTo(israelMap);
+    if(israel) L.geoJSON(israel,{style:{color:'#ffd700',weight:3,opacity:1,fillColor:'#ffd700',fillOpacity:0.16}}).addTo(israelMap);
+    focusLabel(israelMap,'🇮🇱 ISRAEL',30.6,34.9);
     israelMarkers=ISRAEL_EVENTS.map(ev=>{
       const icon=L.divIcon({className:'israelEventIcon',iconSize:[150,84],iconAnchor:[75,72],
         html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
-      return L.marker([ev.lat,ev.lng],{icon,interactive:false}).addTo(israelMap);
+      return L.marker([ev.lat,ev.lng],{icon,interactive:false,zIndexOffset:1000}).addTo(israelMap);
     });
     $('israelTicks').innerHTML=ISRAEL_EVENTS.map(ev=>
       `<i style="left:${((Date.parse(ev.date)-israelT0)/(israelT1-israelT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
@@ -992,9 +1007,8 @@ async function openIsraelMap(){
       let frac=$('israelScrub').value/1000; if(frac>=0.999) frac=0;
       israelTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;israelStop();} israelSetTime(frac); },50);
     };
-    israelMap.fitBounds(bounds);
-    israelMap.on('zoomend',()=>{ if(israelMap.getZoom()<=5) closeIsraelMap(); });
   }
+  detailView(israelMap,[[29.5,34.0],[34.6,36.6]],'israelTimeline');
   israelSetTime($('israelScrub').value/1000);
   setTimeout(()=>israelMap.invalidateSize(),60);
   wakeUI();
@@ -1094,7 +1108,7 @@ async function openSudanMap(){
       L.geoJSON(f,{style:{color:'#7df9ff',weight:2.5,opacity:.95,fillColor:'#00f0ff',fillOpacity:0.05}}).addTo(sudanMap);
     });
     [['🇪🇬 Egypt',26.8,30.8],['🇹🇩 Chad — Khartoum accuses it of backing RSF; Chad denies',15.0,18.7],['🇪🇹 Ethiopia — “aggressor state” claim, denied',9.1,40.5],['🇪🇷 Eritrea',15.3,38.9],['South Sudan',7.9,30.0]].forEach(([label,lat,lng])=>{
-      L.marker([lat,lng],{interactive:false,icon:L.divIcon({className:'regionLabel',iconSize:[320,24],iconAnchor:[160,12],html:`<span>${label}</span>`})}).addTo(sudanMap);
+      L.marker([lat,lng],{interactive:false,zIndexOffset:800,icon:L.divIcon({className:'regionLabel',iconSize:[320,24],iconAnchor:[160,12],html:`<span>${label}</span>`})}).addTo(sudanMap);
     });
     const sudan=countries.find(f=>countryName(f)==='Sudan');
     if(sudan) L.geoJSON(sudan,{style:{color:'#ffd700',weight:5,opacity:1,fillColor:'#ffd700',fillOpacity:0.08}}).addTo(sudanMap);
@@ -1113,14 +1127,10 @@ async function openSudanMap(){
     $('sudanScrub').addEventListener('input',ev=>{ sudanStop(); sudanSetTime(ev.target.value/1000); });
     wireTimelineArrows('sudan',SUDAN_EVENTS,sudanT0,sudanT1,sudanStop,sudanSetTime,()=>sudanMap,6);
     $('sudanPlay').onclick=()=>sudanTogglePlay();
-    sudanMap.on('zoomend',()=>{ if(sudanMap.getZoom()<=4) closeSudanMap(); });
   }
   /* Every open restarts visibly: Sudan fills frame, timeline from 2023 */
   sudanStop(); $('sudanScrub').value=0; sudanSetTime(0);
-  const sudanView=()=>{ sudanMap.invalidateSize();
-    const bar=$('sudanTimeline').getBoundingClientRect().height||0;
-    sudanMap.fitBounds([[9.5,21.5],[22.5,38.8]],{animate:false,paddingTopLeft:[10,10],paddingBottomRight:[10,bar+16]}); };
-  sudanView(); setTimeout(sudanView,80); setTimeout(sudanView,450);
+  detailView(sudanMap,[[9.5,21.5],[22.5,38.8]],'sudanTimeline');
   setTimeout(()=>{ if(sudanMapOpen && !sudanPlaying) sudanTogglePlay(); },500);
   wakeUI();
 }
@@ -1246,13 +1256,9 @@ async function openUkraineMap(){
     $('ukraineScrub').addEventListener('input',ev=>{ ukraineStop(); ukraineSetTime(ev.target.value/1000); });
     wireTimelineArrows('ukraine',UKRAINE_EVENTS,ukraineT0,ukraineT1,ukraineStop,ukraineSetTime,()=>ukraineMap,7);
     $('ukrainePlay').onclick=()=>ukraineTogglePlay();
-    ukraineMap.on('zoomend',()=>{ if(ukraineMap.getZoom()<=3) closeUkraineMap(); });
   }
   ukraineStop(); $('ukraineScrub').value=0; ukraineSetTime(0);
-  const ukraineView=()=>{ ukraineMap.invalidateSize();
-    const bar=$('ukraineTimeline').getBoundingClientRect().height||0;
-    ukraineMap.fitBounds([[43.8,21.8],[52.6,40.8]],{animate:false,paddingTopLeft:[10,10],paddingBottomRight:[10,bar+16]}); };
-  ukraineView(); setTimeout(ukraineView,80); setTimeout(ukraineView,450);
+  detailView(ukraineMap,[[43.8,21.8],[52.6,40.8]],'ukraineTimeline');
   setTimeout(()=>{ if(ukraineMapOpen && !ukrainePlaying) ukraineTogglePlay(); },500);
   wakeUI();
 }
@@ -1531,7 +1537,7 @@ function wakeUI(){
 
 function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-ukraine-tiles-v10&r='+Date.now();
+  const bust='?v=20270102-detail-maps-v11&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
@@ -1601,7 +1607,7 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-ukraine-tiles-v10',
+  for(const url of ['vendor/countries-110m.json?v=20270102-detail-maps-v11',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
     try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }

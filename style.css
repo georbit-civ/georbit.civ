@@ -441,3 +441,36 @@ body.detail-map-open #historyMenu{display:none !important}
   #ukraineMapClose{min-height:44px}
   .ukraineEventIcon .tag{font-size:12px}
 }
+
+/* Global detailed-map readability (Bo, 2 Jan 2027): markers/labels/
+   occupation were vanishing on every map. Root cause: pop animation
+   transform on the icon element overrides Leaflet's positioning
+   transform. Animate inner parts only, keep tags on old events,
+   brighter tiles, labels above everything. */
+#cubaMap .leaflet-tile,#iraqMap .leaflet-tile,#iranMap .leaflet-tile,
+#israelMap .leaflet-tile,#sudanMap .leaflet-tile,#ukraineMap .leaflet-tile{
+  filter:invert(1) hue-rotate(180deg) saturate(.9) brightness(1.18) contrast(1.03)}
+.leaflet-overlay-pane{z-index:650 !important}
+.leaflet-marker-pane{z-index:720 !important}
+.iraqEventIcon,.iranEventIcon,.israelEventIcon,.sudanEventIcon,.ukraineEventIcon,.cubaAttackIcon{
+  animation:none !important;opacity:1}
+.iraqEventIcon.old,.iranEventIcon.old,.israelEventIcon.old,
+.sudanEventIcon.old,.ukraineEventIcon.old{opacity:.85}
+.iraqEventIcon.old .tag,.iranEventIcon.old .tag,.israelEventIcon.old .tag,
+.sudanEventIcon.old .tag,.ukraineEventIcon.old .tag{
+  display:inline-block !important;font-size:10.5px;padding:2px 6px;opacity:.92}
+.iraqEventIcon .ring,.iranEventIcon .ring,.israelEventIcon .ring{
+  display:block;width:54px;height:54px;margin:0 auto -46px;border:4px solid #ff4040;
+  border-radius:50%;box-shadow:0 0 26px rgba(255,45,45,.95);animation:sudanPulse 1.1s ease-out infinite}
+.iraqEventIcon.old .ring,.iranEventIcon.old .ring,.israelEventIcon.old .ring,
+.sudanEventIcon.old .ring,.ukraineEventIcon.old .ring{display:none}
+.iraqEventIcon .weapon,.iranEventIcon .weapon,.israelEventIcon .weapon{font-size:38px}
+.iraqEventIcon .boom,.iranEventIcon .boom,.israelEventIcon .boom{font-size:34px}
+.iraqEventIcon .tag,.iranEventIcon .tag,.israelEventIcon .tag{
+  background:rgba(60,0,0,.96);border:2px solid #ff4040;padding:4px 9px;font-size:12.5px}
+.regionLabel span{font-size:13px;padding:5px 12px;background:rgba(3,12,24,.9);border:2px solid rgba(0,240,255,.8)}
+.focusCountryLabel{background:transparent;border:none;text-align:center;pointer-events:none}
+.focusCountryLabel span{display:inline-block;background:rgba(40,30,0,.9);border:2px solid var(--gold);
+  border-radius:999px;padding:5px 16px;color:#fff7cc;font:900 17px ui-monospace,monospace;
+  letter-spacing:2px;white-space:nowrap;box-shadow:0 0 20px rgba(255,215,0,.6)}
+@media(max-width:760px){.focusCountryLabel span{font-size:14px}.regionLabel span{font-size:11px}}
