@@ -672,10 +672,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-ukraine-shapes-v14';
+    css.href='vendor/leaflet.css?v=20270102-ukraine-flow-v15';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-ukraine-shapes-v14';
+    js.src='vendor/leaflet.js?v=20270102-ukraine-flow-v15';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -1042,6 +1042,7 @@ const SUDAN_EVENTS=[
  {date:'2025-03-25',lat:15.50,lng:32.56,icon:'🛡️',city:'Khartoum',label:'Army retakes the capital (palace 21 Mar, airport 25 Mar); RSF pulls out',src:SUDAN_SRC_CHRON,srcName:'Chronology'},
  {date:'2025-10-26',lat:13.62,lng:25.35,icon:'💥',city:'El Fasher',label:'After a siege of 500+ days, the last big Darfur city outside RSF control falls to the RSF',src:SUDAN_SRC_CHRON,srcName:'Chronology'},
  {date:'2026-01-01',lat:13.18,lng:30.22,icon:'🛡️',city:'El-Obeid',label:'2026: heaviest fighting moves to Kordofan and Blue Nile; RSF pushes toward El-Obeid',src:SUDAN_SRC_CFR,srcName:'CFR'},
+ {date:'2025-03-12',lat:51.19,lng:35.27,icon:'🛡️',city:'Sudzha / Kursk',label:'Russia retakes Sudzha — Ukraine pulls back from Kursk',src:UKRAINE_SRC,srcName:'Timeline'},
  {date:'2026-12-27',lat:12.97,lng:36.16,icon:'💥',city:'Gallabat / Gedaref',label:'Clashes on the Ethiopia border — Sudan calls Ethiopia an “aggressor state”; Ethiopia denies it. Thousands flee, crossing closed',src:SUDAN_SRC_CFR,srcName:'CFR'}
 ];
 const sudanT0=Date.parse(SUDAN_EVENTS[0].date), sudanT1=Date.parse('2026-12-30');
@@ -1160,13 +1161,17 @@ const UKRAINE_SRC='https://en.wikipedia.org/wiki/Timeline_of_the_Russo-Ukrainian
 const UKRAINE_SRC_AP='https://www.military.com/russian-attacks-kill-12-in-ukraine-as-european-nations-report-drone-crashes-and-incursions';
 const UKRAINE_EVENTS=[
  {date:'2014-03-18',lat:44.95,lng:34.10,icon:'🛡️',city:'Crimea',label:'Russia annexes Crimea after seizing the peninsula',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2014-04-12',lat:48.85,lng:37.60,icon:'🛡️',city:'Donbas',label:'Armed separatists seize towns in Donbas — war in the east begins',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2015-02-18',lat:48.34,lng:38.40,icon:'🛡️',city:'Debaltseve',label:'Debaltseve falls; Minsk agreements freeze the front line',src:UKRAINE_SRC,srcName:'Timeline'},
  {date:'2022-02-24',lat:50.45,lng:30.52,icon:'🚀',city:'Kyiv',label:'Russia launches full-scale invasion — missiles and troops from north, east and south',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2022-03-02',lat:46.64,lng:32.61,icon:'🛡️',city:'Kherson',label:'Kherson falls — Russia pushes across the south',src:UKRAINE_SRC,srcName:'Timeline'},
  {date:'2022-04-02',lat:50.55,lng:30.22,icon:'🛡️',city:'Bucha / Kyiv',label:'Russian forces withdraw from around Kyiv; Bucha killings come to light',src:UKRAINE_SRC,srcName:'Timeline'},
  {date:'2022-05-20',lat:47.10,lng:37.55,icon:'🛡️',city:'Mariupol',label:'Mariupol falls after a siege of almost three months',src:UKRAINE_SRC,srcName:'Timeline'},
  {date:'2022-09-10',lat:49.99,lng:36.23,icon:'🛡️',city:'Kharkiv',label:'Ukraine counteroffensive liberates most of Kharkiv region',src:UKRAINE_SRC,srcName:'Timeline'},
  {date:'2022-11-11',lat:46.64,lng:32.61,icon:'🛡️',city:'Kherson',label:'Ukraine liberates Kherson, Russia pulls across the Dnipro',src:UKRAINE_SRC,srcName:'Timeline'},
  {date:'2023-05-20',lat:48.59,lng:37.99,icon:'🛡️',city:'Bakhmut',label:'Bakhmut falls after one of the longest battles of the war',src:UKRAINE_SRC,srcName:'Timeline'},
  {date:'2023-06-06',lat:46.78,lng:33.37,icon:'💥',city:'Kakhovka',label:'Kakhovka dam destroyed — flooding along the Dnipro',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2023-06-08',lat:47.50,lng:35.80,icon:'🛡️',city:'Zaporizhzhia',label:'Ukraine counteroffensive pushes south toward the Azov coast',src:UKRAINE_SRC,srcName:'Timeline'},
  {date:'2024-02-17',lat:48.14,lng:37.75,icon:'🛡️',city:'Avdiivka',label:'Ukraine withdraws from Avdiivka after months of siege',src:UKRAINE_SRC,srcName:'Timeline'},
  {date:'2024-08-06',lat:51.20,lng:35.27,icon:'🛡️',city:'Kursk',label:'Ukraine crosses into Russia — Kursk incursion begins',src:UKRAINE_SRC,srcName:'Timeline'},
  {date:'2026-12-27',lat:50.45,lng:30.52,icon:'🚀',city:'Kyiv',label:'Russian attacks kill 12 in Ukraine; pressure stays highest',src:UKRAINE_SRC_AP,srcName:'AP'}
@@ -1187,33 +1192,69 @@ const UKRAINE_REGIONS={
  kyivNorth:[[51.56,29.52],[51.56,30.76],[51.16,31.56],[50.86,31.66],[50.60,31.16],[50.50,30.86],[50.64,30.56],[50.58,30.24],[50.76,29.90],[51.06,29.66]],
  ukraineHeld:[[52.02,23.92],[52.22,25.82],[51.92,27.52],[52.12,29.02],[52.32,30.82],[52.12,32.32],[52.32,33.82],[51.92,34.82],[51.22,35.52],[50.42,36.22],[50.32,37.18],[49.62,37.82],[49.02,37.92],[48.72,37.92],[48.32,37.72],[48.12,37.32],[47.92,36.92],[47.62,36.22],[47.42,35.62],[47.22,34.82],[46.92,33.92],[46.62,32.92],[46.52,32.02],[46.42,31.22],[46.32,30.72],[45.72,29.72],[46.22,29.02],[47.02,28.22],[47.62,27.52],[48.32,26.82],[48.52,25.52],[48.22,24.52],[47.92,23.32],[48.42,22.22],[49.02,22.72],[49.92,23.22],[50.82,23.92]]
 };
+/* Event-paced timeline (Bo, 2 Jan 2027): linear dates left an
+   8-year empty walk 2014->2022, then a cluster, then it seemed to
+   stop. Now every event gets an equal slice of the bar, dates
+   interpolate inside the slice, and occupation fades in/out across
+   the slice so attack / retreat is visibly moving. */
+function ukraineFracToTime(frac){
+  const n=UKRAINE_EVENTS.length;
+  const pos=Math.min(Math.max(frac,0),1)*(n-1);
+  const i=Math.min(Math.floor(pos),n-2), local=pos-i;
+  const a=Date.parse(UKRAINE_EVENTS[i].date), b=Date.parse(UKRAINE_EVENTS[i+1].date);
+  return {t:a+(b-a)*local, i, local};
+}
+function ukraineTimeToFrac(t){
+  const n=UKRAINE_EVENTS.length;
+  if(t<=Date.parse(UKRAINE_EVENTS[0].date)) return 0;
+  for(let i=0;i<n-1;i++){
+    const a=Date.parse(UKRAINE_EVENTS[i].date), b=Date.parse(UKRAINE_EVENTS[i+1].date);
+    if(t<=b) return (i+(t-a)/(b-a))/(n-1);
+  }
+  return 1;
+}
+function ukraineLevels(t){
+  const D=d=>Date.parse(d);
+  return {
+    ukraineHeld:1,
+    crimea:t<D('2014-03-18')?0:1,
+    donbasEarly:t<D('2022-02-24')?0.55:0,
+    donbas:t<D('2022-02-24')?0:1,
+    south:t<D('2022-02-24')?0:1,
+    khersonWest:(t>=D('2022-03-02')&&t<D('2022-11-11'))?1:0,
+    kharkiv:(t>=D('2022-02-24')&&t<D('2022-09-10'))?1:0,
+    kharkivSliver:t>=D('2022-09-10')?0.55:0,
+    kyivNorth:(t>=D('2022-02-24')&&t<D('2022-04-02'))?1:0
+  };
+}
 function ukraineSetTime(frac){
-  const t=ukraineT0+(ukraineT1-ukraineT0)*frac;
+  frac=Math.min(Math.max(frac,0),1);
+  const {t,i,local}=ukraineFracToTime(frac);
   let current=null;
-  UKRAINE_EVENTS.forEach((ev,i)=>{
-    const on=Date.parse(ev.date)<=t;
+  UKRAINE_EVENTS.forEach((ev,j)=>{
+    const on=j<=i || frac>=1;
     if(on) current=ev;
-    if(ukraineMarkers[i]){ const el=ukraineMarkers[i].getElement();
+    if(ukraineMarkers[j]){ const el=ukraineMarkers[j].getElement();
       if(el){ el.style.display=''; el.classList.toggle('old', on && ev!==current); el.classList.toggle('future', !on); el.classList.toggle('current', on && ev===current); } }
   });
-  const phase=(name,style)=>{ const l=ukraineControlLayers[name]; if(l){ l.setStyle(style); if(l.bringToFront) l.bringToFront(); } };
-  const rus={color:'#ff5a4d',weight:2.5,opacity:.95,fillColor:'#ff2d1e',fillOpacity:.36};
-  const ukr={color:'#37e6ff',weight:2,opacity:.9,fillColor:'#00cfff',fillOpacity:.15};
-  const rusLight={color:'#ff7a5c',weight:2,opacity:.9,fillColor:'#ff4a2d',fillOpacity:.26};
-  const none={color:'#ff2d2d',weight:0,fillOpacity:0};
-  const D=d=>Date.parse(d);
-  phase('ukraineHeld', ukr);
-  phase('crimea', t<D('2014-03-18')?none:rus);
-  phase('donbasEarly', t<D('2022-02-24')?rusLight:none);
-  phase('donbas', t<D('2022-02-24')?none:rus);
-  phase('south', t<D('2022-02-24')?none:rus);
-  phase('khersonWest', (t>=D('2022-03-01')&&t<D('2022-11-11'))?rus:none);
-  phase('kharkiv', (t>=D('2022-02-24')&&t<D('2022-09-10'))?rus:none);
-  phase('kharkivSliver', t>=D('2022-09-10')?rusLight:none);
-  phase('kyivNorth', (t>=D('2022-02-24')&&t<D('2022-04-02'))?rus:none);
+  /* Blend occupation between this event and the next: red grows on
+     attack, fades on retreat -- the flow Bo saw in the good version,
+     with the strong v8 fill (.62) restored. */
+  const ease=local*local*(3-2*local);
+  const from=ukraineLevels(Date.parse(UKRAINE_EVENTS[i].date));
+  const to=ukraineLevels(Date.parse(UKRAINE_EVENTS[Math.min(i+1,UKRAINE_EVENTS.length-1)].date));
+  for(const name of Object.keys(from)){
+    const l=ukraineControlLayers[name]; if(!l) continue;
+    const lvl=from[name]+(to[name]-from[name])*ease;
+    if(name==='ukraineHeld')
+      l.setStyle({color:'#37e6ff',weight:2,opacity:.9,fillColor:'#00cfff',fillOpacity:.18});
+    else
+      l.setStyle({color:'#ff4040',weight:lvl>0.02?4:0,opacity:Math.min(1,lvl+.15),fillColor:'#ff1a1a',fillOpacity:.62*lvl});
+    if(l.bringToFront) l.bringToFront();
+  }
   $('ukraineDate').textContent=new Date(t).toISOString().slice(0,10);
   $('ukraineEventLabel').innerHTML=current
-    ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
+    ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} \u2197</a>`
     : 'Press play — the story starts in 2014.';
   $('ukraineScrub').value=Math.round(frac*1000);
 }
@@ -1226,8 +1267,8 @@ function ukraineTogglePlay(){
   ukraineTimer=setInterval(()=>{
     const now=performance.now(), dt=(now-last)/1000; last=now;
     if(now<holdUntil) return;
-    frac+=dt/16;
-    if(frac>=1){ frac=1; ukraineSetTime(1); holdUntil=now+1800; frac=0; return; }
+    frac+=dt/(UKRAINE_EVENTS.length*1.35);
+    if(frac>=1){ ukraineSetTime(1); holdUntil=now+2200; frac=0; last=now; return; }
     ukraineSetTime(frac);
   },50);
 }
@@ -1254,23 +1295,31 @@ async function openUkraineMap(){
       L.marker([lat,lng],{interactive:false,pane:'ukraineLabelPane',icon:L.divIcon({className:'regionLabel',iconSize:[220,24],iconAnchor:[110,12],html:`<span>${label}</span>`})}).addTo(ukraineMap);
     });
     const ukraine=countries.find(f=>countryName(f)==='Ukraine');
-    if(ukraine) L.geoJSON(ukraine,{style:{color:'#ffd700',weight:3,opacity:.95,fillColor:'#ffd700',fillOpacity:0.04}}).addTo(ukraineMap);
+    if(ukraine) L.geoJSON(ukraine,{style:{color:'#ffd700',weight:5,opacity:1,fillColor:'#ffd700',fillOpacity:0.08}}).addTo(ukraineMap);
     for(const [name,coords] of Object.entries(UKRAINE_REGIONS))
       ukraineControlLayers[name]=L.polygon(coords,{interactive:false,pane:'ukraineControlPane',className:'ukraineControl',lineJoin:'round',lineCap:'round',smoothFactor:1.6}).addTo(ukraineMap);
     [['🔴 RUSSIA-HELD',48.78,39.38,'rsfZoneLabel ukraineZoneLabel'],['🔵 UKRAINE',48.95,26.15,'safZoneLabel ukraineZoneLabel']].forEach(([label,lat,lng,cls])=>{
       L.marker([lat,lng],{interactive:false,pane:'ukraineLabelPane',zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[220,34],iconAnchor:[110,17],html:`<span>${label}</span>`})}).addTo(ukraineMap);
     });
-    const UKRAINE_TAG_OFF=[[0,0],[-82,-8],[76,24],[0,6],[-58,-16],[-64,18],[62,-22],[66,20],[-66,22],[58,-18],[82,-26]];
+    const UKRAINE_TAG_OFF=[[0,0],[-70,14],[64,-18],[-82,-8],[-64,22],[76,24],[0,6],[-58,-16],[-64,18],[62,-22],[66,20],[58,26],[-66,22],[58,-18],[70,16],[82,-26]];
     ukraineMarkers=UKRAINE_EVENTS.map((ev,i)=>{
       const off=UKRAINE_TAG_OFF[i]||[0,0];
       const icon=L.divIcon({className:'ukraineEventIcon',iconSize:[170,84],iconAnchor:[85,72],
         html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag" style="transform:translate(${off[0]}px,${off[1]}px)">${ev.city} · ${ev.date}</span>`});
       return L.marker([ev.lat,ev.lng],{icon,interactive:false,pane:'ukraineLabelPane',zIndexOffset:1000}).addTo(ukraineMap);
     });
-    $('ukraineTicks').innerHTML=UKRAINE_EVENTS.map(ev=>
-      `<i style="left:${((Date.parse(ev.date)-ukraineT0)/(ukraineT1-ukraineT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
+    $('ukraineTicks').innerHTML=UKRAINE_EVENTS.map((ev,i)=>
+      `<i style="left:${(i/(UKRAINE_EVENTS.length-1)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
     $('ukraineScrub').addEventListener('input',ev=>{ ukraineStop(); ukraineSetTime(ev.target.value/1000); });
-    wireTimelineArrows('ukraine',UKRAINE_EVENTS,ukraineT0,ukraineT1,ukraineStop,ukraineSetTime,()=>ukraineMap,7);
+    const ukrStep=dir=>{ ukraineStop();
+      const pos=($('ukraineScrub').value/1000)*(UKRAINE_EVENTS.length-1);
+      let idx=dir>0?Math.floor(pos+0.001)+1:Math.ceil(pos-0.001)-1;
+      idx=((idx%UKRAINE_EVENTS.length)+UKRAINE_EVENTS.length)%UKRAINE_EVENTS.length;
+      ukraineSetTime(idx/(UKRAINE_EVENTS.length-1));
+      const ev=UKRAINE_EVENTS[idx];
+      if(ukraineMap&&ev) ukraineMap.setView([ev.lat,ev.lng],Math.max(ukraineMap.getZoom(),7),{animate:true}); };
+    if($('ukrainePrev')) $('ukrainePrev').onclick=()=>ukrStep(-1);
+    if($('ukraineNext')) $('ukraineNext').onclick=()=>ukrStep(1);
     $('ukrainePlay').onclick=()=>ukraineTogglePlay();
   }
   ukraineStop(); $('ukraineScrub').value=0;
@@ -1388,7 +1437,7 @@ async function openHistoryEvent(id,ev){
     if(sudanMap) sudanMap.setView([ev.lat,ev.lng],Math.max(sudanMap.getZoom(),7));
   }else if(id==='ukraine'){
     await openUkraineMap();
-    ukraineStop(); ukraineSetTime((Date.parse(ev.date)-ukraineT0)/(ukraineT1-ukraineT0));
+    ukraineStop(); ukraineSetTime(ukraineTimeToFrac(Date.parse(ev.date)));
     if(ukraineMap) ukraineMap.setView([ev.lat,ev.lng],Math.max(ukraineMap.getZoom(),7));
   }else if(id==='cuba'){
     await openCubaMap();
@@ -1553,7 +1602,7 @@ function wakeUI(){
 
 function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-ukraine-shapes-v14&r='+Date.now();
+  const bust='?v=20270102-ukraine-flow-v15&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
@@ -1623,7 +1672,7 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-ukraine-shapes-v14',
+  for(const url of ['vendor/countries-110m.json?v=20270102-ukraine-flow-v15',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
     try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }
