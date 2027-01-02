@@ -652,10 +652,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-ukraine-occupation-v9';
+    css.href='vendor/leaflet.css?v=20270102-ukraine-tiles-v10';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-ukraine-occupation-v9';
+    js.src='vendor/leaflet.js?v=20270102-ukraine-tiles-v10';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -1048,7 +1048,7 @@ function sudanSetTime(frac){
   const phase = (name,style)=>{ const l=sudanControlLayers[name]; if(l) l.setStyle(style); };
   const rsf={color:'#ff4040',weight:4,opacity:1,fillColor:'#ff1a1a',fillOpacity:.68};
   const rsfLight={color:'#ff4040',weight:3,opacity:.95,fillColor:'#ff1a1a',fillOpacity:.30};
-  const saf={color:'#00f0ff',weight:4,opacity:1,fillColor:'#00cfff',fillOpacity:.58};
+  const saf={color:'#00f0ff',weight:4,opacity:1,fillColor:'#00cfff',fillOpacity:.32};
   const none={color:'#ff2d2d',weight:0,fillOpacity:0};
   phase('khartoum', t<Date.parse('2025-03-25') ? rsf : saf);
   phase('darfur', t<Date.parse('2023-11-04') ? rsfLight : rsf);
@@ -1175,8 +1175,8 @@ function ukraineSetTime(frac){
       if(el){ el.style.display=on?'':'none'; el.classList.toggle('old', on && ev!==current); } }
   });
   const phase=(name,style)=>{ const l=ukraineControlLayers[name]; if(l){ l.setStyle(style); if(l.bringToFront) l.bringToFront(); } };
-  const rus={color:'#ff2222',weight:6,opacity:1,fillColor:'#ff0000',fillOpacity:.82};
-  const ukr={color:'#00f0ff',weight:5,opacity:1,fillColor:'#00cfff',fillOpacity:.58};
+  const rus={color:'#ff2222',weight:6,opacity:1,fillColor:'#ff0000',fillOpacity:.55};
+  const ukr={color:'#00f0ff',weight:5,opacity:1,fillColor:'#00cfff',fillOpacity:.32};
   const rusLight={color:'#ff4040',weight:4,opacity:1,fillColor:'#ff1a1a',fillOpacity:.48};
   const none={color:'#ff2d2d',weight:0,fillOpacity:0};
   const D=d=>Date.parse(d);
@@ -1531,7 +1531,7 @@ function wakeUI(){
 
 function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-ukraine-occupation-v9&r='+Date.now();
+  const bust='?v=20270102-ukraine-tiles-v10&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
@@ -1601,7 +1601,7 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-ukraine-occupation-v9',
+  for(const url of ['vendor/countries-110m.json?v=20270102-ukraine-tiles-v10',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
     try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }

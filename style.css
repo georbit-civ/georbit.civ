@@ -399,9 +399,7 @@ body.detail-map-open #historyMenu{display:none !important}
 #ukraineMapWrap{position:fixed;inset:0;z-index:5;background:#010308}
 #ukraineMapWrap[hidden]{display:none}
 #ukraineMap{position:absolute;inset:0;background:#07304a}
-#ukraineMap .leaflet-tile{filter:invert(1) hue-rotate(180deg) saturate(.5) brightness(.68) contrast(1.12)}
-#ukraineMap::after{content:'';position:absolute;inset:0;z-index:500;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(1,3,12,.55) 100%)}
-#ukraineMap .ukraineControl{filter:drop-shadow(0 0 6px rgba(255,0,0,.55))}
+#ukraineMap .leaflet-tile{filter:invert(1) hue-rotate(180deg) saturate(.75) brightness(.92) contrast(.92)}
 #ukraineMap .leaflet-overlay-pane{z-index:650}
 #ukraineMap .leaflet-marker-pane{z-index:700}
 #ukraineTimeline{position:absolute;left:14px;right:14px;bottom:14px;z-index:600;padding:10px 14px;color:#fff;transition:transform .35s ease,opacity .35s ease}
