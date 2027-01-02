@@ -867,7 +867,7 @@ async function openIranMap(){
       html:'<span>🚀 🇺🇸 USA — attack from the sea<br><small>submarine missiles · 22 Jun 2025 · exact spot not disclosed</small></span>'})}).addTo(iranMap);
     iranMarkers=IRAN_EVENTS.map(ev=>{
       const icon=L.divIcon({className:'iranEventIcon',iconSize:[150,84],iconAnchor:[75,72],
-        html:`<span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
+        html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
       return L.marker([ev.lat,ev.lng],{icon,interactive:false}).addTo(iranMap);
     });
     $('iranTicks').innerHTML=IRAN_EVENTS.map(ev=>
@@ -954,7 +954,7 @@ async function openIsraelMap(){
     if(israel) L.geoJSON(israel,{style:{color:'#ffd700',weight:3,opacity:1,fillColor:'#ffd700',fillOpacity:0.10}}).addTo(israelMap);
     israelMarkers=ISRAEL_EVENTS.map(ev=>{
       const icon=L.divIcon({className:'israelEventIcon',iconSize:[150,84],iconAnchor:[75,72],
-        html:`<span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
+        html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
       return L.marker([ev.lat,ev.lng],{icon,interactive:false}).addTo(israelMap);
     });
     $('israelTicks').innerHTML=ISRAEL_EVENTS.map(ev=>
@@ -1020,9 +1020,9 @@ function sudanSetTime(frac){
   });
   /* Occupation colour phases */
   const phase = (name,style)=>{ const l=sudanControlLayers[name]; if(l) l.setStyle(style); };
-  const rsf={color:'#ff2d2d',weight:2,fillColor:'#ff2d2d',fillOpacity:.34};
-  const rsfLight={color:'#ff2d2d',weight:2,fillColor:'#ff2d2d',fillOpacity:.16};
-  const saf={color:'#00f0ff',weight:2,fillColor:'#00f0ff',fillOpacity:.20};
+  const rsf={color:'#ff4040',weight:4,opacity:1,fillColor:'#ff1a1a',fillOpacity:.52};
+  const rsfLight={color:'#ff4040',weight:3,opacity:.95,fillColor:'#ff1a1a',fillOpacity:.30};
+  const saf={color:'#00f0ff',weight:4,opacity:1,fillColor:'#00cfff',fillOpacity:.42};
   const none={color:'#ff2d2d',weight:0,fillOpacity:0};
   phase('khartoum', t<Date.parse('2025-03-25') ? rsf : saf);
   phase('darfur', t<Date.parse('2023-11-04') ? rsfLight : rsf);
@@ -1035,6 +1035,12 @@ function sudanSetTime(frac){
     : 'Press play — the story starts in April 2023.';
   $('sudanScrub').value=Math.round(frac*1000);
 }
+function sudanTogglePlay(){
+  if(sudanPlaying){ sudanStop(); return; }
+  sudanPlaying=true; $('sudanPlay').textContent='⏸';
+  let frac=$('sudanScrub').value/1000; if(frac>=0.999) frac=0;
+  sudanTimer=setInterval(()=>{ frac+=0.0045; if(frac>=1){frac=1;sudanStop();} sudanSetTime(frac); },50);
+}
 function sudanStop(){ sudanPlaying=false; clearInterval(sudanTimer); const b=$('sudanPlay'); if(b)b.textContent='▶'; }
 async function openSudanMap(){
   if(sudanMapOpen || focusId!=='sudan' || customFocus) return;
@@ -1043,40 +1049,41 @@ async function openSudanMap(){
   if(focusId!=='sudan'){ sudanMapOpen=false; return; }
   $('sudanMapWrap').hidden=false; syncDetailMapHint();
   if(!sudanMap){
-    const bounds=L.latLngBounds([3.5,21.0],[23.0,39.5]); /* regional: neighbors in frame */
-    sudanMap=L.map('sudanMap',{zoomControl:true,minZoom:4,maxZoom:15,maxBounds:bounds.pad(0.15),maxBoundsViscosity:0.85});
+    const bounds=L.latLngBounds([8.0,20.0],[23.5,40.0]); /* Sudan fills the frame, neighbors at edges */
+    sudanMap=L.map('sudanMap',{zoomControl:true,minZoom:5,maxZoom:15,maxBounds:bounds.pad(0.1),maxBoundsViscosity:0.9,renderer:L.canvas({padding:.5})});
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(sudanMap);
     ['Egypt','Libya','Chad','Central African Republic','S. Sudan','Ethiopia','Eritrea'].forEach(name=>{
       const f=countries.find(x=>countryName(x)===name); if(!f) return;
-      L.geoJSON(f,{style:{color:'#00f0ff',weight:2,opacity:.8,fillColor:'#00f0ff',fillOpacity:0.03}}).addTo(sudanMap);
+      L.geoJSON(f,{style:{color:'#7df9ff',weight:2.5,opacity:.95,fillColor:'#00f0ff',fillOpacity:0.05}}).addTo(sudanMap);
     });
     [['🇪🇬 Egypt',26.8,30.8],['🇹🇩 Chad — Khartoum accuses it of backing RSF; Chad denies',15.0,18.7],['🇪🇹 Ethiopia — “aggressor state” claim, denied',9.1,40.5],['🇪🇷 Eritrea',15.3,38.9],['South Sudan',7.9,30.0]].forEach(([label,lat,lng])=>{
       L.marker([lat,lng],{interactive:false,icon:L.divIcon({className:'regionLabel',iconSize:[320,24],iconAnchor:[160,12],html:`<span>${label}</span>`})}).addTo(sudanMap);
     });
     const sudan=countries.find(f=>countryName(f)==='Sudan');
-    if(sudan) L.geoJSON(sudan,{style:{color:'#ffd700',weight:3,opacity:1,fillColor:'#ffd700',fillOpacity:0.05}}).addTo(sudanMap);
+    if(sudan) L.geoJSON(sudan,{style:{color:'#ffd700',weight:5,opacity:1,fillColor:'#ffd700',fillOpacity:0.08}}).addTo(sudanMap);
     for(const [name,coords] of Object.entries(SUDAN_REGIONS))
-      sudanControlLayers[name]=L.polygon(coords,{interactive:false}).addTo(sudanMap);
+      sudanControlLayers[name]=L.polygon(coords,{interactive:false,className:'sudanControl'}).addTo(sudanMap);
+    [['🔴 RSF',13.6,24.8,'rsfZoneLabel'],['🔵 ARMY',16.8,35.8,'safZoneLabel']].forEach(([label,lat,lng,cls])=>{
+      L.marker([lat,lng],{interactive:false,zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[180,40],iconAnchor:[90,20],html:`<span>${label}</span>`})}).addTo(sudanMap);
+    });
     sudanMarkers=SUDAN_EVENTS.map(ev=>{
       const icon=L.divIcon({className:'sudanEventIcon',iconSize:[170,84],iconAnchor:[85,72],
-        html:`<span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
-      return L.marker([ev.lat,ev.lng],{icon,interactive:false}).addTo(sudanMap);
+        html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
+      return L.marker([ev.lat,ev.lng],{icon,interactive:false,zIndexOffset:1000}).addTo(sudanMap);
     });
     $('sudanTicks').innerHTML=SUDAN_EVENTS.map(ev=>
       `<i style="left:${((Date.parse(ev.date)-sudanT0)/(sudanT1-sudanT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
     $('sudanScrub').addEventListener('input',ev=>{ sudanStop(); sudanSetTime(ev.target.value/1000); });
-    $('sudanPlay').onclick=()=>{
-      if(sudanPlaying){ sudanStop(); return; }
-      sudanPlaying=true; $('sudanPlay').textContent='⏸';
-      let frac=$('sudanScrub').value/1000; if(frac>=0.999) frac=0;
-      sudanTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;sudanStop();} sudanSetTime(frac); },50);
-    };
-    sudanMap.fitBounds(L.latLngBounds([9.5,21.8],[22.2,38.6]));
+    $('sudanPlay').onclick=()=>sudanTogglePlay();
     sudanMap.on('zoomend',()=>{ if(sudanMap.getZoom()<=4) closeSudanMap(); });
   }
   sudanSetTime($('sudanScrub').value/1000);
-  setTimeout(()=>sudanMap.invalidateSize(),60);
+  /* Center Sudan every open (ultrawide fitBounds showed Niger->Yemen, Bo screenshot) */
+  setTimeout(()=>{ sudanMap.invalidateSize(); sudanMap.setView([15.2,30.2], window.innerWidth<760?5:6); },60);
+  /* Something must visibly happen: autoplay the story from the start */
+  if($('sudanScrub').value/1000>=0.999) $('sudanScrub').value=0;
+  if(!sudanPlaying) setTimeout(()=>{ if(sudanMapOpen && !sudanPlaying) sudanTogglePlay(); },350);
   wakeUI();
 }
 function closeSudanMap(){
