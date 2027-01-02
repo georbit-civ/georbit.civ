@@ -1415,7 +1415,7 @@ async function init(){
   $('historyByCountry').onclick = () => { historyMode='country'; renderHistory(); wakeUI(); };
   $('historyByEra').onclick = () => { historyMode='era'; historyEra=null; renderHistory(); wakeUI(); };
   $('menuSearch').addEventListener('input', e => { renderMenu(e.target.value); wakeUI(); });
-  setFocus('cuba'); /* latest news opens the page */
+  setFocus('iran'); /* latest news opens the page: Iran, 2 Jan 2027 */
   wakeUI();
   ['mousemove','touchstart','click'].forEach(ev =>
     window.addEventListener(ev, wakeUI, { passive:true }));
