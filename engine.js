@@ -672,10 +672,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-map-view-v13';
+    css.href='vendor/leaflet.css?v=20270102-ukraine-shapes-v14';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-map-view-v13';
+    js.src='vendor/leaflet.js?v=20270102-ukraine-shapes-v14';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -1172,14 +1172,20 @@ const UKRAINE_EVENTS=[
  {date:'2026-12-27',lat:50.45,lng:30.52,icon:'🚀',city:'Kyiv',label:'Russian attacks kill 12 in Ukraine; pressure stays highest',src:UKRAINE_SRC_AP,srcName:'AP'}
 ];
 const ukraineT0=Date.parse(UKRAINE_EVENTS[0].date), ukraineT1=Date.parse('2026-12-31');
+/* Schematic, terrain-following shapes (Bo, 2 Jan 2027: no more
+   rectangular occupation boxes). Multi-point polygons tracing the
+   coast / Dnipro / frontline approximately -- still NOT an exact
+   frontline and NOT DeepStateMap data. */
 const UKRAINE_REGIONS={
- crimea:[[46.2,32.4],[46.2,36.8],[44.3,36.7],[44.4,32.5]],
- donbas:[[50.0,36.8],[50.0,40.2],[47.0,40.0],[46.9,36.9]],
- south:[[47.4,31.8],[47.4,37.8],[46.0,37.6],[45.9,32.0]],
- khersonWest:[[47.2,31.6],[47.2,32.7],[46.4,32.7],[46.4,31.7]],
- kharkiv:[[50.5,35.8],[50.5,38.2],[49.2,38.0],[49.1,36.0]],
- kyivNorth:[[51.6,29.4],[51.6,31.8],[50.4,31.7],[50.3,29.6]],
- ukraineHeld:[[52.3,22.2],[52.3,35.6],[50.2,36.8],[49.0,36.9],[47.6,35.8],[46.8,32.8],[46.2,30.6],[45.4,29.6],[47.8,22.4]]
+ crimea:[[46.15,33.55],[46.08,34.35],[45.92,35.05],[45.58,35.62],[45.22,36.18],[45.05,36.65],[44.88,36.05],[44.95,35.42],[44.62,34.95],[44.42,34.25],[44.38,33.72],[44.62,33.45],[45.02,33.02],[45.42,32.72],[45.88,32.92]],
+ donbasEarly:[[48.95,38.85],[48.62,39.55],[48.22,39.78],[47.82,39.32],[47.42,38.62],[47.12,38.12],[47.05,37.82],[47.48,37.68],[47.98,37.82],[48.32,38.02],[48.68,38.38]],
+ donbas:[[50.05,37.62],[49.92,38.25],[49.85,39.18],[49.58,40.02],[48.92,40.22],[48.22,39.92],[47.62,39.72],[47.18,38.85],[47.05,37.58],[47.32,37.18],[47.88,36.98],[48.15,37.42],[48.36,37.82],[48.62,38.02],[48.95,38.06],[49.32,37.88],[49.72,37.72]],
+ south:[[47.60,35.72],[47.76,36.42],[47.90,36.95],[47.42,37.15],[47.05,37.55],[46.85,36.62],[46.55,35.72],[46.22,34.92],[46.12,33.92],[46.35,32.78],[46.62,33.12],[46.86,34.22],[47.06,34.86],[47.32,35.36]],
+ khersonWest:[[47.18,32.62],[46.98,32.95],[46.68,32.76],[46.48,32.60],[46.34,32.34],[46.54,31.96],[46.86,32.06]],
+ kharkiv:[[50.46,36.12],[50.42,37.02],[50.16,37.72],[49.76,37.78],[49.36,37.86],[49.06,37.78],[49.22,37.18],[49.56,36.90],[49.86,36.54],[50.12,36.34]],
+ kharkivSliver:[[50.44,37.32],[50.34,37.96],[49.96,37.92],[49.72,37.68],[49.96,37.34]],
+ kyivNorth:[[51.56,29.52],[51.56,30.76],[51.16,31.56],[50.86,31.66],[50.60,31.16],[50.50,30.86],[50.64,30.56],[50.58,30.24],[50.76,29.90],[51.06,29.66]],
+ ukraineHeld:[[52.02,23.92],[52.22,25.82],[51.92,27.52],[52.12,29.02],[52.32,30.82],[52.12,32.32],[52.32,33.82],[51.92,34.82],[51.22,35.52],[50.42,36.22],[50.32,37.18],[49.62,37.82],[49.02,37.92],[48.72,37.92],[48.32,37.72],[48.12,37.32],[47.92,36.92],[47.62,36.22],[47.42,35.62],[47.22,34.82],[46.92,33.92],[46.62,32.92],[46.52,32.02],[46.42,31.22],[46.32,30.72],[45.72,29.72],[46.22,29.02],[47.02,28.22],[47.62,27.52],[48.32,26.82],[48.52,25.52],[48.22,24.52],[47.92,23.32],[48.42,22.22],[49.02,22.72],[49.92,23.22],[50.82,23.92]]
 };
 function ukraineSetTime(frac){
   const t=ukraineT0+(ukraineT1-ukraineT0)*frac;
@@ -1191,17 +1197,19 @@ function ukraineSetTime(frac){
       if(el){ el.style.display=''; el.classList.toggle('old', on && ev!==current); el.classList.toggle('future', !on); el.classList.toggle('current', on && ev===current); } }
   });
   const phase=(name,style)=>{ const l=ukraineControlLayers[name]; if(l){ l.setStyle(style); if(l.bringToFront) l.bringToFront(); } };
-  const rus={color:'#ff2222',weight:6,opacity:1,fillColor:'#ff0000',fillOpacity:.55};
-  const ukr={color:'#00f0ff',weight:5,opacity:1,fillColor:'#00cfff',fillOpacity:.32};
-  const rusLight={color:'#ff4040',weight:4,opacity:1,fillColor:'#ff1a1a',fillOpacity:.48};
+  const rus={color:'#ff5a4d',weight:2.5,opacity:.95,fillColor:'#ff2d1e',fillOpacity:.36};
+  const ukr={color:'#37e6ff',weight:2,opacity:.9,fillColor:'#00cfff',fillOpacity:.15};
+  const rusLight={color:'#ff7a5c',weight:2,opacity:.9,fillColor:'#ff4a2d',fillOpacity:.26};
   const none={color:'#ff2d2d',weight:0,fillOpacity:0};
   const D=d=>Date.parse(d);
   phase('ukraineHeld', ukr);
   phase('crimea', t<D('2014-03-18')?none:rus);
-  phase('donbas', t<D('2022-02-24')?rusLight:rus);
+  phase('donbasEarly', t<D('2022-02-24')?rusLight:none);
+  phase('donbas', t<D('2022-02-24')?none:rus);
   phase('south', t<D('2022-02-24')?none:rus);
   phase('khersonWest', (t>=D('2022-03-01')&&t<D('2022-11-11'))?rus:none);
-  phase('kharkiv', (t>=D('2022-02-24')&&t<D('2022-09-10'))?rus:(t>=D('2022-09-10')?rusLight:none));
+  phase('kharkiv', (t>=D('2022-02-24')&&t<D('2022-09-10'))?rus:none);
+  phase('kharkivSliver', t>=D('2022-09-10')?rusLight:none);
   phase('kyivNorth', (t>=D('2022-02-24')&&t<D('2022-04-02'))?rus:none);
   $('ukraineDate').textContent=new Date(t).toISOString().slice(0,10);
   $('ukraineEventLabel').innerHTML=current
@@ -1240,22 +1248,23 @@ async function openUkraineMap(){
       L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(ukraineMap); } });
     ['Russia','Belarus','Poland','Slovakia','Hungary','Romania','Moldova'].forEach(name=>{
       const f=countries.find(x=>countryName(x)===name); if(!f) return;
-      L.geoJSON(f,{style:{color:'#7df9ff',weight:2.5,opacity:.95,fillColor:'#00f0ff',fillOpacity:0.05}}).addTo(ukraineMap);
+      L.geoJSON(f,{style:{color:'#7df9ff',weight:1.8,opacity:.8,fillColor:'#00f0ff',fillOpacity:0.03}}).addTo(ukraineMap);
     });
-    [['🇷🇺 Russia',53.5,38.5],['🇧🇾 Belarus',53.7,28.0],['🇵🇱 Poland',52.2,20.5],['Black Sea',43.2,34.5],['Crimea',45.3,34.4]].forEach(([label,lat,lng])=>{
+    [['🇷🇺 Russia',52.35,38.9],['🇧🇾 Belarus',53.4,28.0],['🇵🇱 Poland',52.2,20.5],['Black Sea',43.5,31.4]].forEach(([label,lat,lng])=>{
       L.marker([lat,lng],{interactive:false,pane:'ukraineLabelPane',icon:L.divIcon({className:'regionLabel',iconSize:[220,24],iconAnchor:[110,12],html:`<span>${label}</span>`})}).addTo(ukraineMap);
     });
     const ukraine=countries.find(f=>countryName(f)==='Ukraine');
-    if(ukraine) L.geoJSON(ukraine,{style:{color:'#ffd700',weight:5,opacity:1,fillColor:'#ffd700',fillOpacity:0.08}}).addTo(ukraineMap);
+    if(ukraine) L.geoJSON(ukraine,{style:{color:'#ffd700',weight:3,opacity:.95,fillColor:'#ffd700',fillOpacity:0.04}}).addTo(ukraineMap);
     for(const [name,coords] of Object.entries(UKRAINE_REGIONS))
-      ukraineControlLayers[name]=L.polygon(coords,{interactive:false,pane:'ukraineControlPane',className:'ukraineControl'}).addTo(ukraineMap);
-    [['🔴 RUSSIA-HELD',48.4,38.6,'rsfZoneLabel'],['🔵 UKRAINE',49.6,27.5,'safZoneLabel']].forEach(([label,lat,lng,cls])=>{
-      L.marker([lat,lng],{interactive:false,pane:'ukraineLabelPane',zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[260,40],iconAnchor:[130,20],html:`<span>${label}</span>`})}).addTo(ukraineMap);
+      ukraineControlLayers[name]=L.polygon(coords,{interactive:false,pane:'ukraineControlPane',className:'ukraineControl',lineJoin:'round',lineCap:'round',smoothFactor:1.6}).addTo(ukraineMap);
+    [['🔴 RUSSIA-HELD',48.78,39.38,'rsfZoneLabel ukraineZoneLabel'],['🔵 UKRAINE',48.95,26.15,'safZoneLabel ukraineZoneLabel']].forEach(([label,lat,lng,cls])=>{
+      L.marker([lat,lng],{interactive:false,pane:'ukraineLabelPane',zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[220,34],iconAnchor:[110,17],html:`<span>${label}</span>`})}).addTo(ukraineMap);
     });
-    focusLabel(ukraineMap,'🇺🇦 UKRAINE',49.0,31.5);
-    ukraineMarkers=UKRAINE_EVENTS.map(ev=>{
+    const UKRAINE_TAG_OFF=[[0,0],[-82,-8],[76,24],[0,6],[-58,-16],[-64,18],[62,-22],[66,20],[-66,22],[58,-18],[82,-26]];
+    ukraineMarkers=UKRAINE_EVENTS.map((ev,i)=>{
+      const off=UKRAINE_TAG_OFF[i]||[0,0];
       const icon=L.divIcon({className:'ukraineEventIcon',iconSize:[170,84],iconAnchor:[85,72],
-        html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
+        html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag" style="transform:translate(${off[0]}px,${off[1]}px)">${ev.city} · ${ev.date}</span>`});
       return L.marker([ev.lat,ev.lng],{icon,interactive:false,pane:'ukraineLabelPane',zIndexOffset:1000}).addTo(ukraineMap);
     });
     $('ukraineTicks').innerHTML=UKRAINE_EVENTS.map(ev=>
@@ -1544,7 +1553,7 @@ function wakeUI(){
 
 function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-map-view-v13&r='+Date.now();
+  const bust='?v=20270102-ukraine-shapes-v14&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
@@ -1614,7 +1623,7 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-map-view-v13',
+  for(const url of ['vendor/countries-110m.json?v=20270102-ukraine-shapes-v14',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
     try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }

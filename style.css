@@ -492,3 +492,13 @@ body.detail-map-open #historyMenu{display:none !important}
 .sudanEventIcon.current .tag,.ukraineEventIcon.current .tag{
   display:inline-block !important;font-size:13px;padding:5px 10px}
 .usaSeaLabel.future{opacity:.45}
+
+/* Ukraine shapes v14 (Bo, 2 Jan 2027): softer occupation, smaller
+   zone labels, event tags offset so they never stack. Ukraine only --
+   Iran untouched. */
+#ukraineMap .ukraineControl{stroke-linejoin:round;stroke-linecap:round}
+.ukraineZoneLabel span{font-size:13px;padding:4px 12px;letter-spacing:1px;border-width:2px}
+#ukraineMap .ukraineEventIcon .ring{width:42px;height:42px;margin:0 auto -36px;border-width:3px}
+#ukraineMap .ukraineEventIcon .weapon{font-size:30px}
+#ukraineMap .ukraineEventIcon .boom{font-size:26px}
+@media(max-width:760px){.ukraineZoneLabel span{font-size:11px;padding:3px 9px}}
