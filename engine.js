@@ -385,7 +385,7 @@ let russiaMap = null, russiaMapOpen = false, russiaMarkers = [], russiaTimer = n
 let ukraineOldLayers = [], ukraineOccLayers = [], ukraineContLayers = [], ukraineFlashLayers = [];
 let lastPolyClick = { name:null, time:0 };
 let currentView = 'global'; /* Iraq timeline lives under History only (Bo, 29 Dec 2026) */
-function syncDetailMapHint(){ const open=cubaMapOpen || iraqMapOpen || iranMapOpen || israelMapOpen || sudanMapOpen || ukraineMapOpen || russiaMapOpen; document.body.classList.toggle('detail-map-open', open); if(!open && typeof resetTimelineBars==='function') resetTimelineBars(); }
+function syncDetailMapHint(){ const open=cubaMapOpen || iraqMapOpen || iranMapOpen || israelMapOpen || sudanMapOpen || ukraineMapOpen || russiaMapOpen || (typeof yugoslaviaMapOpen!=='undefined' && yugoslaviaMapOpen); document.body.classList.toggle('detail-map-open', open); if(!open && typeof resetTimelineBars==='function') resetTimelineBars(); }
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -1107,7 +1107,7 @@ const SUDAN_EVENTS=[
  {date:'2026-01-01',lat:13.18,lng:30.22,icon:'🛡️',city:'El-Obeid',label:'2026: heaviest fighting moves to Kordofan and Blue Nile; RSF pushes toward El-Obeid',src:SUDAN_SRC_CFR,srcName:'CFR'},
  {date:'2026-12-27',lat:12.97,lng:36.16,icon:'💥',city:'Gallabat / Gedaref',label:'Clashes on the Ethiopia border — Sudan calls Ethiopia an “aggressor state”; Ethiopia denies it. Thousands flee, crossing closed',src:SUDAN_SRC_CFR,srcName:'CFR'}
 ];
-const sudanT0=Date.parse(SUDAN_EVENTS[0].date), sudanT1=Date.parse('2026-12-30');
+const sudanT0=Date.parse(SUDAN_EVENTS[0].date), sudanT1=Date.parse(SUDAN_EVENTS[SUDAN_EVENTS.length-1].date) /* ends on last event 2026-12-27 Gallabat/Gedaref */;
 /* Schematic control regions (approx. shapes for reading the phases,
    labelled as approximate in the legend — not surveyed frontlines). */
 const SUDAN_REGIONS={
@@ -1153,29 +1153,32 @@ async function openSudanMap(){
   $('sudanMapWrap').hidden=false; syncDetailMapHint();
   if(!sudanMap){
     const bounds=L.latLngBounds([8.0,20.0],[23.5,40.0]); /* Sudan fills the frame, neighbors at edges */
-    sudanMap=L.map('sudanMap',{zoomControl:true,zoomSnap:.25,minZoom:5,maxZoom:15,});
+    sudanMap=L.map('sudanMap',{zoomControl:true,zoomSnap:.25,minZoom:4,maxZoom:15,maxBounds:bounds.pad(1.2),maxBoundsViscosity:0.85});
+    sudanMap.createPane('sudanControlPane'); sudanMap.getPane('sudanControlPane').style.zIndex=650;
+    sudanMap.createPane('sudanMarkerPane'); sudanMap.getPane('sudanMarkerPane').style.zIndex=700;
+    const sudanRenderer=L.svg({pane:'sudanControlPane',padding:0.5});
     const sudanTiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(sudanMap);
     let sudanTileErr=0; sudanTiles.on('tileerror',()=>{ if(++sudanTileErr===3){ sudanMap.removeLayer(sudanTiles);
       L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(sudanMap); } });
     ['Egypt','Libya','Chad','Central African Republic','S. Sudan','Ethiopia','Eritrea'].forEach(name=>{
       const f=countries.find(x=>countryName(x)===name); if(!f) return;
-      L.geoJSON(f,{style:{color:'#7df9ff',weight:2.5,opacity:.95,fillColor:'#00f0ff',fillOpacity:0.05}}).addTo(sudanMap);
+      L.geoJSON(f,{renderer:sudanRenderer,style:{color:'#7df9ff',weight:2.5,opacity:.95,fillColor:'#00f0ff',fillOpacity:0.05}}).addTo(sudanMap);
     });
     [['🇪🇬 Egypt',26.8,30.8],['🇹🇩 Chad — Khartoum accuses it of backing RSF; Chad denies',15.0,18.7],['🇪🇹 Ethiopia — “aggressor state” claim, denied',9.1,40.5],['🇪🇷 Eritrea',15.3,38.9],['South Sudan',7.9,30.0]].forEach(([label,lat,lng])=>{
-      L.marker([lat,lng],{interactive:false,icon:L.divIcon({className:'regionLabel',iconSize:[320,24],iconAnchor:[160,12],html:`<span>${label}</span>`})}).addTo(sudanMap);
+      L.marker([lat,lng],{interactive:false,pane:'sudanMarkerPane',icon:L.divIcon({className:'regionLabel',iconSize:[320,24],iconAnchor:[160,12],html:`<span>${label}</span>`})}).addTo(sudanMap);
     });
     const sudan=countries.find(f=>countryName(f)==='Sudan');
-    if(sudan) L.geoJSON(sudan,{style:{color:'#ffd700',weight:5,opacity:1,fillColor:'#ffd700',fillOpacity:0.08}}).addTo(sudanMap);
+    if(sudan) L.geoJSON(sudan,{renderer:sudanRenderer,style:{color:'#ffd700',weight:5,opacity:1,fillColor:'#ffd700',fillOpacity:0.08}}).addTo(sudanMap);
     for(const [name,coords] of Object.entries(SUDAN_REGIONS))
-      sudanControlLayers[name]=L.polygon(coords,{interactive:false,className:'sudanControl'}).addTo(sudanMap);
+      sudanControlLayers[name]=L.polygon(coords,{renderer:sudanRenderer,interactive:false,className:'sudanControl'}).addTo(sudanMap);
     [['🔴 RSF',13.6,24.8,'rsfZoneLabel'],['🔵 ARMY',16.8,35.8,'safZoneLabel']].forEach(([label,lat,lng,cls])=>{
-      L.marker([lat,lng],{interactive:false,zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[180,40],iconAnchor:[90,20],html:`<span>${label}</span>`})}).addTo(sudanMap);
+      L.marker([lat,lng],{interactive:false,pane:'sudanMarkerPane',zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[180,40],iconAnchor:[90,20],html:`<span>${label}</span>`})}).addTo(sudanMap);
     });
     sudanMarkers=SUDAN_EVENTS.map(ev=>{
       const icon=L.divIcon({className:'sudanEventIcon',iconSize:[170,84],iconAnchor:[85,72],
         html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
-      return L.marker([ev.lat,ev.lng],{icon,interactive:false,zIndexOffset:1000}).addTo(sudanMap);
+      return L.marker([ev.lat,ev.lng],{icon,interactive:false,pane:'sudanMarkerPane',zIndexOffset:1000}).addTo(sudanMap);
     });
     $('sudanTicks').innerHTML=SUDAN_EVENTS.map(ev=>
       `<i style="left:${((Date.parse(ev.date)-sudanT0)/(sudanT1-sudanT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
@@ -1534,6 +1537,218 @@ function maybeRussiaMap(){
   else if(russiaMapOpen && focusId!=='russia') closeRussiaMap();
 }
 
+
+/* Death of Yugoslavia HISTORY map (Bo, 2 Jan 2027, TEST page first):
+   whole former Yugoslavia AND each republic on its own, same language as
+   the approved Ukraine map: gold border = whole former Yugoslavia,
+   dated snapshots (slider picks exactly one, no morph), who controls
+   what, control/occupied zones approx., legend + source always visible,
+   independent and attributed. Republic borders: Natural Earth 50m
+   (public domain) in yugoslavia-data.js. Control zones are own
+   schematic approx. polygons drawn from published reference maps,
+   labelled approx. on the map. Kosovo/Vojvodina were autonomous
+   provinces inside Serbia in the SFRJ; Kosovo status after 2008 is
+   disputed and is written that way, with both claims attributed. */
+const YU_SRC_FILM='https://en.wikipedia.org/wiki/The_Death_of_Yugoslavia';
+const YU_SRC_BRIT='https://www.britannica.com/event/Bosnian-War/War-crimes-and-trials';
+const YU_SRC_UN='https://news.un.org/en/story/2001/08/5202';
+const YU_SRC_UNK='https://media.un.org/unifeed/en/asset/d158/d1589919';
+const YU_REPUBLICS=[
+ {id:'slovenia',name:'Slovenia',flag:'🇸🇮',capital:'Ljubljana',lat:46.05,lng:14.51,bounds:[[45.4,13.3],[46.9,16.6]]},
+ {id:'croatia',name:'Croatia',flag:'🇭🇷',capital:'Zagreb',lat:45.81,lng:15.98,bounds:[[42.3,13.4],[46.6,19.5]]},
+ {id:'bosnia',name:'Bosnia and Herzegovina',flag:'🇧🇦',capital:'Sarajevo',lat:43.86,lng:18.41,bounds:[[42.5,15.7],[45.3,19.7]]},
+ {id:'serbia',name:'Serbia',flag:'🇷🇸',capital:'Belgrade',lat:44.82,lng:20.46,bounds:[[42.2,18.8],[46.2,23.1]]},
+ {id:'montenegro',name:'Montenegro',flag:'🇲🇪',capital:'Podgorica',lat:42.44,lng:19.26,bounds:[[41.8,18.4],[43.6,20.4]]},
+ {id:'macedonia',name:'North Macedonia',flag:'🇲🇰',capital:'Skopje',lat:41.99,lng:21.43,bounds:[[40.8,20.4],[42.4,23.1]]},
+ {id:'kosovo',name:'Kosovo',flag:'🇽🇰',capital:'Pristina',lat:42.66,lng:21.17,bounds:[[41.8,20.0],[43.3,21.8]]}
+];
+/* Control zones, schematic approx. [lat,lng] polygons, own drawing */
+const YU_ZONES={
+ rsk:[[[45.9,16.1],[45.7,17.2],[45.3,17.9],[45.2,18.6],[45.6,19.0],[45.9,18.4],[45.8,17.5],[46.0,16.7]],
+      [[45.3,15.9],[45.1,16.3],[44.9,16.2],[44.7,15.8],[44.8,15.2],[45.1,15.1],[45.3,15.5]],
+      [[44.6,15.9],[44.4,16.4],[44.1,16.3],[43.9,15.9],[44.1,15.4],[44.4,15.4]]],
+ eastSlavonia:[[[45.9,18.4],[45.7,19.0],[45.4,19.1],[45.3,18.6],[45.5,18.3]]],
+ rsBosnia:[[[45.2,15.8],[45.1,17.0],[45.0,18.0],[45.0,19.0],[44.8,19.6],[44.2,19.6],[43.8,19.5],[43.4,18.9],[43.2,18.3],[43.5,17.9],[43.9,17.6],[44.3,17.2],[44.7,16.6],[45.0,16.0]]],
+ herzegBosnia:[[[43.9,17.0],[43.7,17.8],[43.2,18.1],[42.7,18.2],[42.6,17.6],[43.0,17.0],[43.5,16.7]]],
+ federationBosnia:[[[45.0,15.8],[44.8,16.6],[44.4,17.2],[44.0,17.7],[43.6,18.0],[43.2,18.4],[43.0,17.8],[43.4,17.1],[43.8,16.6],[44.2,15.9]]]
+};
+/* status per republic: sfrj | leaving | war | independent | fry | disputed */
+const YU_SNAPSHOTS=[
+ {date:'1990-01-01',label:'One country: socialist Yugoslavia, six republics',note:'Slovenia, Croatia, Bosnia and Herzegovina, Serbia, Montenegro and Macedonia, plus autonomous provinces Kosovo and Vojvodina inside Serbia. Nationalist governments win the first free elections in 1990.',status:{slovenia:'sfrj',croatia:'sfrj',bosnia:'sfrj',serbia:'sfrj',montenegro:'sfrj',macedonia:'sfrj',kosovo:'sfrj'},zones:[]},
+ {date:'1991-06-27',label:'Slovenia and Croatia declare independence; Ten-Day War',note:'Declared 25 June 1991. The Yugoslav army (JNA) moves into Slovenia; fighting lasts about ten days, then the JNA withdraws. War is starting in Croatia.',status:{slovenia:'war',croatia:'leaving',bosnia:'sfrj',serbia:'sfrj',montenegro:'sfrj',macedonia:'sfrj',kosovo:'sfrj'},zones:[]},
+ {date:'1991-11-18',label:'Vukovar falls; Dubrovnik besieged',note:'After an 87-day siege Vukovar falls to the JNA and Serb forces; prisoners are later killed at Ovčara, as ICTY judgments found. Dubrovnik Old Town is shelled in December. Red hatch: land held by Croatian Serb forces (approx.).',status:{slovenia:'independent',croatia:'war',bosnia:'sfrj',serbia:'sfrj',montenegro:'sfrj',macedonia:'leaving',kosovo:'sfrj'},zones:['rsk']},
+ {date:'1992-04-06',label:'War begins in Bosnia and Herzegovina',note:'Bosnia votes for independence in a referendum most Serbs boycott. Bosnian Serb forces, supported by the JNA and Serbia, seize large areas; Sarajevo siege begins. Red hatch: Bosnian Serb-held land and Krajina (approx.).',status:{slovenia:'independent',croatia:'war',bosnia:'war',serbia:'fry',montenegro:'fry',macedonia:'independent',kosovo:'fry'},zones:['rsk','rsBosnia']},
+ {date:'1993-06-01',label:'Bosnia split three ways; Croat–Bosniak war too',note:'Bosnian Serb, Bosnian Croat (Herzeg-Bosnia) and Bosniak government forces hold separate zones and fight each other. UN declares Srebrenica a safe area. Zones approx.',status:{slovenia:'independent',croatia:'war',bosnia:'war',serbia:'fry',montenegro:'fry',macedonia:'independent',kosovo:'fry'},zones:['rsk','rsBosnia','herzegBosnia']},
+ {date:'1995-07-11',label:'Srebrenica falls — genocide',note:'Bosnian Serb forces overrun the UN safe area and kill more than 8,000 Bosniak men and boys. The ICTY and the International Court of Justice ruled this was genocide.',status:{slovenia:'independent',croatia:'war',bosnia:'war',serbia:'fry',montenegro:'fry',macedonia:'independent',kosovo:'fry'},zones:['rsk','rsBosnia','herzegBosnia']},
+ {date:'1995-08-07',label:'Operation Storm retakes the Krajina',note:'Croatia retakes most Serb-held land in days; an estimated 150,000–200,000 Serbs flee. Crimes against Serb civilians were also committed, as ICTY cases documented. Only Eastern Slavonia remains outside Zagreb control.',status:{slovenia:'independent',croatia:'independent',bosnia:'war',serbia:'fry',montenegro:'fry',macedonia:'independent',kosovo:'fry'},zones:['eastSlavonia','rsBosnia','herzegBosnia']},
+ {date:'1995-12-14',label:'Dayton Agreement ends the Bosnian war',note:'Signed in Paris. Bosnia stays one state of two entities: Federation (about 51%) and Republika Srpska (about 49%). About 100,000 died in Bosnia; about two million fled. Eastern Slavonia returns peacefully by 1998.',status:{slovenia:'independent',croatia:'independent',bosnia:'independent',serbia:'fry',montenegro:'fry',macedonia:'independent',kosovo:'fry'},zones:['rsBosnia','federationBosnia']},
+ {date:'1999-03-24',label:'Kosovo war; NATO bombs Yugoslavia',note:'After killings and expulsions of Kosovo Albanians by Serb forces and KLA attacks, NATO bombs the Federal Republic of Yugoslavia (Serbia and Montenegro) for 78 days. Hundreds of thousands of Kosovo Albanians flee or are expelled.',status:{slovenia:'independent',croatia:'independent',bosnia:'independent',serbia:'war',montenegro:'war',macedonia:'independent',kosovo:'war'},zones:['rsBosnia','federationBosnia']},
+ {date:'1999-06-10',label:'Serb forces leave Kosovo; UN administration',note:'War ends. Kosovo is placed under UN administration while legally, under UN Resolution 1244, remaining part of Yugoslavia/Serbia. Many Serbs and other non-Albanians flee Kosovo in the aftermath.',status:{slovenia:'independent',croatia:'independent',bosnia:'independent',serbia:'fry',montenegro:'fry',macedonia:'independent',kosovo:'disputed'},zones:['rsBosnia','federationBosnia']},
+ {date:'2001-08-13',label:'Ohrid Agreement ends Macedonia conflict',note:'Fighting between Macedonian forces and ethnic Albanian insurgents ends with the Ohrid Framework Agreement on rights and power-sharing.',status:{slovenia:'independent',croatia:'independent',bosnia:'independent',serbia:'fry',montenegro:'fry',macedonia:'independent',kosovo:'disputed'},zones:['rsBosnia','federationBosnia']},
+ {date:'2006-06-03',label:'Montenegro independent; Serbia alone',note:'Montenegro votes for independence in a referendum and declares it on 3 June 2006. Serbia continues as a separate state. The last piece of Yugoslavia is gone.',status:{slovenia:'independent',croatia:'independent',bosnia:'independent',serbia:'independent',montenegro:'independent',macedonia:'independent',kosovo:'disputed'},zones:['rsBosnia','federationBosnia']},
+ {date:'2008-02-17',label:'Kosovo declares independence — disputed',note:'Kosovo declares independence. Serbia does not recognise it and claims Kosovo as its territory; many states recognise Kosovo, others do not; Kosovo is not a UN member. Yellow dashed = disputed status, not legal status.',status:{slovenia:'independent',croatia:'independent',bosnia:'independent',serbia:'independent',montenegro:'independent',macedonia:'independent',kosovo:'disputed'},zones:['rsBosnia','federationBosnia']}
+];
+const YU_EVENTS=[
+ {rep:'slovenia',date:'1990-12-23',lat:46.05,lng:14.51,icon:'🗳️',city:'Ljubljana',label:'Referendum: most Slovenes vote for independence',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'slovenia',date:'1991-06-27',lat:46.05,lng:14.51,icon:'🛡️',city:'Ljubljana',label:'Ten-Day War begins; JNA moves on border posts and airport',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'slovenia',date:'1991-07-07',lat:45.96,lng:13.65,icon:'🕊️',city:'Brioni',label:'Brioni Agreement ends the war; JNA leaves Slovenia by October',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'croatia',date:'1991-06-25',lat:45.81,lng:15.98,icon:'📜',city:'Zagreb',label:'Croatia declares independence',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'croatia',date:'1991-11-18',lat:45.34,lng:19.00,icon:'💥',city:'Vukovar',label:'Vukovar falls after 87-day siege; Ovčara killings follow',src:YU_SRC_BRIT,srcName:'Britannica'},
+ {rep:'croatia',date:'1991-12-06',lat:42.65,lng:18.09,icon:'💥',city:'Dubrovnik',label:'Heaviest shelling of Dubrovnik Old Town',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'croatia',date:'1995-08-04',lat:44.04,lng:16.19,icon:'🛡️',city:'Knin',label:'Operation Storm begins; Krajina retaken, Serb exodus',src:YU_SRC_BRIT,srcName:'Britannica'},
+ {rep:'bosnia',date:'1992-04-06',lat:43.86,lng:18.41,icon:'🛡️',city:'Sarajevo',label:'Siege of Sarajevo begins, lasting almost four years',src:YU_SRC_BRIT,srcName:'Britannica'},
+ {rep:'bosnia',date:'1993-11-09',lat:43.34,lng:17.81,icon:'💥',city:'Mostar',label:'Stari Most bridge destroyed in Croat–Bosniak fighting',src:YU_SRC_BRIT,srcName:'Britannica'},
+ {rep:'bosnia',date:'1995-07-11',lat:44.10,lng:19.30,icon:'💥',city:'Srebrenica',label:'Safe area falls; more than 8,000 Bosniak men and boys killed — genocide, ICTY/ICJ ruled',src:YU_SRC_UN,srcName:'UN/ICTY'},
+ {rep:'bosnia',date:'1995-12-14',lat:43.86,lng:18.41,icon:'🕊️',city:'Sarajevo',label:'Dayton Agreement signed in Paris; war ends',src:YU_SRC_BRIT,srcName:'Britannica'},
+ {rep:'serbia',date:'1989-06-28',lat:42.70,lng:21.17,icon:'📜',city:'Gazimestan',label:'Milošević speech at Kosovo 600th anniversary; autonomy already cut',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'serbia',date:'1992-04-27',lat:44.82,lng:20.46,icon:'📜',city:'Belgrade',label:'Federal Republic of Yugoslavia proclaimed: Serbia + Montenegro',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'serbia',date:'1999-03-24',lat:44.82,lng:20.46,icon:'✈',city:'Belgrade',label:'NATO bombing of Yugoslavia begins',src:YU_SRC_BRIT,srcName:'Britannica'},
+ {rep:'serbia',date:'2000-10-05',lat:44.82,lng:20.46,icon:'🗳️',city:'Belgrade',label:'Milošević falls after disputed election protests',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'montenegro',date:'1991-10-01',lat:42.65,lng:18.09,icon:'🛡️',city:'Dubrovnik front',label:'JNA and Montenegrin reservists besiege Dubrovnik area',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'montenegro',date:'2006-05-21',lat:42.44,lng:19.26,icon:'🗳️',city:'Podgorica',label:'Referendum votes for independence',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'montenegro',date:'2006-06-03',lat:42.44,lng:19.26,icon:'📜',city:'Podgorica',label:'Montenegro declares independence',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'macedonia',date:'1991-09-08',lat:41.99,lng:21.43,icon:'🗳️',city:'Skopje',label:'Referendum for independence; leaves Yugoslavia without war',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'macedonia',date:'1999-04-01',lat:42.13,lng:21.72,icon:'🛡️',city:'Blace border',label:'Hundreds of thousands of Kosovo refugees enter Macedonia',src:YU_SRC_BRIT,srcName:'Britannica'},
+ {rep:'macedonia',date:'2001-08-13',lat:41.12,lng:20.80,icon:'🕊️',city:'Ohrid',label:'Ohrid Framework Agreement ends 2001 conflict',src:YU_SRC_BRIT,srcName:'Britannica'},
+ {rep:'kosovo',date:'1989-03-23',lat:42.66,lng:21.17,icon:'📜',city:'Pristina',label:'Kosovo autonomy largely revoked by Serbia',src:YU_SRC_FILM,srcName:'BBC series'},
+ {rep:'kosovo',date:'1999-03-24',lat:42.66,lng:21.17,icon:'💥',city:'Pristina',label:'Kosovo war and expulsions; NATO bombing begins',src:YU_SRC_BRIT,srcName:'Britannica'},
+ {rep:'kosovo',date:'1999-06-10',lat:42.66,lng:21.17,icon:'🕊️',city:'Pristina',label:'UN administration begins under Resolution 1244',src:YU_SRC_BRIT,srcName:'Britannica'},
+ {rep:'kosovo',date:'2008-02-17',lat:42.66,lng:21.17,icon:'📜',city:'Pristina',label:'Kosovo declares independence; Serbia does not recognise it',src:YU_SRC_BRIT,srcName:'Britannica'}
+];
+const YU_WATCH=[
+ {lat:46.05,lng:14.51,city:'Ljubljana',text:'Ten-Day War, 1991'},
+ {lat:45.34,lng:19.00,city:'Vukovar',text:'Siege and fall, 1991'},
+ {lat:42.65,lng:18.09,city:'Dubrovnik',text:'Siege and shelling, 1991'},
+ {lat:43.86,lng:18.41,city:'Sarajevo',text:'Siege, 1992–1996'},
+ {lat:43.34,lng:17.81,city:'Mostar',text:'Stari Most destroyed, 1993'},
+ {lat:44.10,lng:19.30,city:'Srebrenica',text:'Genocide, July 1995'},
+ {lat:44.04,lng:16.19,city:'Knin',text:'Operation Storm, 1995'},
+ {lat:44.82,lng:20.46,city:'Belgrade',text:'NATO bombing, 1999'},
+ {lat:42.66,lng:21.17,city:'Pristina',text:'Kosovo war, 1999'}
+];
+let yugoslaviaMap=null,yugoslaviaMapOpen=false,yugoslaviaTimer=null,yugoslaviaPlaying=false;
+let yugoslaviaIndex=0,yugoslaviaView='whole',yugoslaviaWatchOn=false;
+let yugoslaviaLayers=[],yugoslaviaMarkers=[],yugoslaviaWatchMarkers=[];
+const YU_STATUS_STYLE={
+ sfrj:{color:'#7dd3fc',weight:2,opacity:1,fillColor:'#1e5aa0',fillOpacity:.72},
+ leaving:{color:'#6ee7b7',weight:2,opacity:1,fillColor:'#108c6e',fillOpacity:.62},
+ independent:{color:'#6ee7b7',weight:2,opacity:1,fillColor:'#108c6e',fillOpacity:.72},
+ fry:{color:'#c4b5fd',weight:2,opacity:1,fillColor:'#5b4a9e',fillOpacity:.72},
+ war:{color:'#fdba74',weight:2.5,opacity:1,fillColor:'#e67814',fillOpacity:.72},
+ disputed:{color:'#fde047',weight:3,opacity:1,dashArray:'9 7',fillColor:'#facc15',fillOpacity:.45}
+};
+function yugoslaviaStop(){ yugoslaviaPlaying=false; clearInterval(yugoslaviaTimer); const b=$('yugoslaviaPlay'); if(b)b.textContent='▶'; }
+function yugoslaviaSetSnapshot(i){
+  yugoslaviaIndex=Math.max(0,Math.min(YU_SNAPSHOTS.length-1,i));
+  const snap=YU_SNAPSHOTS[yugoslaviaIndex];
+  $('yugoslaviaDate').textContent=snap.date;
+  $('yugoslaviaScrub').value=yugoslaviaIndex;
+  const viewName=yugoslaviaView==='whole'?'Whole former Yugoslavia':(YU_REPUBLICS.find(r=>r.id===yugoslaviaView)||{}).name;
+  $('yugoslaviaSnapshotLabel').innerHTML='<b>'+snap.date+'</b> · '+viewName+' — '+snap.label+'<span class="yuNote">'+snap.note+'</span>';
+  $('yugoslaviaSource').innerHTML='Source: <a href="'+YU_SRC_FILM+'" target="_blank" rel="noopener noreferrer">BBC “The Death of Yugoslavia” series ↗</a>, <a href="'+YU_SRC_BRIT+'" target="_blank" rel="noopener noreferrer">Britannica ↗</a>, <a href="'+YU_SRC_UN+'" target="_blank" rel="noopener noreferrer">UN/ICTY ↗</a>. Borders: Natural Earth 50m (public domain). Control zones are schematic, approx. Colours show who controlled the ground in the sources, not legal status; disputed claims are attributed in the text.';
+  const evs=YU_EVENTS.filter(e=>e.date<=snap.date && (yugoslaviaView==='whole'||e.rep===yugoslaviaView)).slice(-5).reverse();
+  $('yugoslaviaEvents').innerHTML=evs.length?evs.map(e=>'<div><b>'+e.date+'</b> '+e.icon+' <b>'+e.city+'</b> — '+e.label+' · <a href="'+e.src+'" target="_blank" rel="noopener noreferrer">'+e.srcName+' ↗</a></div>').join('')
+    :'<div>Press play — the story starts in 1990.</div>';
+  if(!yugoslaviaMap) return;
+  yugoslaviaLayers.forEach(l=>yugoslaviaMap.removeLayer(l)); yugoslaviaLayers=[];
+  yugoslaviaMarkers.forEach(m=>yugoslaviaMap.removeLayer(m)); yugoslaviaMarkers=[];
+  const geo=window.YUGOSLAVIA_GEO||{};
+  /* gold whole first, then republic fills, then zones, then gold outline on top */
+  YU_REPUBLICS.forEach(r=>{ if(geo[r.id]) yugoslaviaLayers.push(L.geoJSON({type:'Feature',geometry:geo[r.id],properties:{}},{interactive:false,style:{color:'#ffd700',weight:5,opacity:1,fill:false}}).addTo(yugoslaviaMap)); });
+  YU_REPUBLICS.forEach(r=>{
+    if(!geo[r.id]) return;
+    const dim=yugoslaviaView!=='whole'&&yugoslaviaView!==r.id;
+    const st={...YU_STATUS_STYLE[snap.status[r.id]||'sfrj']};
+    if(dim) st.fillOpacity=.18;
+    yugoslaviaLayers.push(L.geoJSON({type:'Feature',geometry:geo[r.id],properties:{}},{interactive:false,style:st}).addTo(yugoslaviaMap));
+  });
+  snap.zones.forEach(z=>{ (YU_ZONES[z]||[]).forEach(poly=>{
+    yugoslaviaLayers.push(L.polygon(poly,{interactive:false,color:'#ff5a5a',weight:2.5,opacity:1,fillColor:'#dc2626',fillOpacity:.55,dashArray:'7 5'}).addTo(yugoslaviaMap));
+  }); });
+  YU_REPUBLICS.forEach(r=>{ if(geo[r.id]) yugoslaviaLayers.push(L.geoJSON({type:'Feature',geometry:geo[r.id],properties:{}},{interactive:false,style:{color:'#ffd700',weight:2,opacity:.95,fill:false}}).addTo(yugoslaviaMap)); });
+  YU_REPUBLICS.forEach(r=>{
+    yugoslaviaMarkers.push(L.marker([r.lat,r.lng],{interactive:false,zIndexOffset:900,icon:L.divIcon({className:'yuCityLabel',iconSize:[190,24],iconAnchor:[95,12],html:'<span>'+r.flag+' '+r.name+'</span>'})}).addTo(yugoslaviaMap));
+  });
+  YU_EVENTS.filter(e=>e.date<=snap.date&&(yugoslaviaView==='whole'||e.rep===yugoslaviaView)).forEach(e=>{
+    yugoslaviaMarkers.push(L.marker([e.lat,e.lng],{interactive:false,zIndexOffset:1000,icon:L.divIcon({className:'yuCityLabel',iconSize:[190,24],iconAnchor:[95,30],html:'<span>'+e.icon+' '+e.city+' '+e.date.slice(0,4)+'</span>'})}).addTo(yugoslaviaMap));
+  });
+  yugoslaviaWatchMarkers.forEach(m=>yugoslaviaMap.removeLayer(m)); yugoslaviaWatchMarkers=[];
+  if(yugoslaviaWatchOn){
+    YU_WATCH.forEach(w=>{
+      const m=L.marker([w.lat,w.lng],{zIndexOffset:1100,icon:L.divIcon({className:'yuWatchIcon',iconSize:[170,64],iconAnchor:[85,58],html:'<span>📺</span><small>'+w.city+'</small>'})}).addTo(yugoslaviaMap);
+      m.bindPopup('<b>📺 '+w.city+'</b><br>'+w.text+'<br>Watch the story in the BBC documentary series <a href="'+YU_SRC_FILM+'" target="_blank" rel="noopener noreferrer">“The Death of Yugoslavia” (Smrt Jugoslavije) ↗</a>. Link only, no copied video.');
+      yugoslaviaWatchMarkers.push(m);
+    });
+  }
+}
+function yugoslaviaSetView(view){
+  yugoslaviaView=view;
+  document.querySelectorAll('#yugoslaviaViews button').forEach(b=>b.classList.toggle('active',b.dataset.yuView===view));
+  yugoslaviaSetSnapshot(yugoslaviaIndex);
+  if(!yugoslaviaMap) return;
+  const bar=$('yugoslaviaTimeline').getBoundingClientRect().height||0;
+  const bounds=view==='whole'?[[40.7,13.2],[46.9,23.2]]:(YU_REPUBLICS.find(r=>r.id===view)||{}).bounds;
+  if(bounds) yugoslaviaMap.fitBounds(bounds,{animate:false,paddingTopLeft:[10,10],paddingBottomRight:[10,bar+16]});
+}
+function yugoslaviaTogglePlay(){
+  if(yugoslaviaPlaying){ yugoslaviaStop(); return; }
+  yugoslaviaPlaying=true; $('yugoslaviaPlay').textContent='⏸';
+  if(yugoslaviaIndex>=YU_SNAPSHOTS.length-1) yugoslaviaSetSnapshot(0);
+  clearInterval(yugoslaviaTimer);
+  yugoslaviaTimer=setInterval(()=>{
+    if(yugoslaviaIndex>=YU_SNAPSHOTS.length-1){ yugoslaviaStop(); return; }
+    yugoslaviaSetSnapshot(yugoslaviaIndex+1);
+    if(yugoslaviaIndex>=YU_SNAPSHOTS.length-1) yugoslaviaStop();
+  },2200);
+}
+async function openYugoslaviaMap(view,snapIndex){
+  if(view) yugoslaviaView=view;
+  if(snapIndex!==undefined) yugoslaviaIndex=snapIndex;
+  if(yugoslaviaMapOpen){ yugoslaviaSetView(yugoslaviaView); return; }
+  yugoslaviaMapOpen=true;
+  try{
+    await loadCubaMapLib();
+    if(!window.YUGOSLAVIA_GEO) await loadScriptOnce('yugoslavia-data.js?v=20270102-yugoslavia-test-v26');
+  }catch(err){ yugoslaviaMapOpen=false; return; }
+  $('yugoslaviaMapWrap').hidden=false; syncDetailMapHint();
+  if(!yugoslaviaMap){
+    yugoslaviaMap=L.map('yugoslaviaMap',{zoomControl:true,zoomSnap:.25,minZoom:5,maxZoom:15});
+    const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(yugoslaviaMap);
+    let tileErr=0; tiles.on('tileerror',()=>{ if(++tileErr===3){ yugoslaviaMap.removeLayer(tiles);
+      L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(yugoslaviaMap); } });
+    ['Italy','Austria','Hungary','Romania','Bulgaria','Greece','Albania'].forEach(name=>{
+      const f=countries.find(x=>countryName(x)===name); if(!f) return;
+      L.geoJSON(f,{interactive:false,style:{color:'#7df9ff',weight:2,opacity:.8,fillColor:'#00f0ff',fillOpacity:0.04}}).addTo(yugoslaviaMap);
+    });
+    $('yugoslaviaViews').innerHTML='<button type="button" data-yu-view="whole">🌍 Whole Yugoslavia</button>'
+      +YU_REPUBLICS.map(r=>'<button type="button" data-yu-view="'+r.id+'">'+r.flag+' '+r.name+'</button>').join('');
+    $('yugoslaviaViews').querySelectorAll('button').forEach(b=>b.onclick=()=>{ yugoslaviaStop(); yugoslaviaSetView(b.dataset.yuView); });
+    $('yugoslaviaTicks').innerHTML=YU_SNAPSHOTS.map((s,i)=>'<i style="left:'+(i/(YU_SNAPSHOTS.length-1)*100).toFixed(2)+'%" title="'+s.date+'"></i>').join('');
+    $('yugoslaviaScrub').max=YU_SNAPSHOTS.length-1;
+    $('yugoslaviaScrub').addEventListener('input',ev=>{ yugoslaviaStop(); yugoslaviaSetSnapshot(+ev.target.value); });
+    $('yugoslaviaPlay').onclick=()=>yugoslaviaTogglePlay();
+    $('yugoslaviaPrev').onclick=()=>{ yugoslaviaStop(); yugoslaviaSetSnapshot((yugoslaviaIndex+YU_SNAPSHOTS.length-1)%YU_SNAPSHOTS.length); };
+    $('yugoslaviaNext').onclick=()=>{ yugoslaviaStop(); yugoslaviaSetSnapshot((yugoslaviaIndex+1)%YU_SNAPSHOTS.length); };
+    $('yugoslaviaWatch').onclick=()=>{ yugoslaviaWatchOn=!yugoslaviaWatchOn;
+      $('yugoslaviaWatch').classList.toggle('active',yugoslaviaWatchOn);
+      $('yugoslaviaWatch').setAttribute('aria-pressed',String(yugoslaviaWatchOn));
+      yugoslaviaSetSnapshot(yugoslaviaIndex); };
+    $('yugoslaviaMapClose').onclick=()=>closeYugoslaviaMap();
+    yugoslaviaMap.on('zoomend',()=>{ if(yugoslaviaMap.getZoom()<=4) closeYugoslaviaMap(); });
+  }
+  yugoslaviaStop();
+  const view2=()=>{ yugoslaviaMap.invalidateSize(); yugoslaviaSetView(yugoslaviaView); };
+  view2(); setTimeout(view2,80); setTimeout(view2,450);
+  wakeUI();
+}
+function closeYugoslaviaMap(){
+  if(!yugoslaviaMapOpen) return;
+  yugoslaviaStop(); yugoslaviaMapOpen=false; $('yugoslaviaMapWrap').hidden=true; syncDetailMapHint();
+  altitude=1.25; globe.pointOfView({lat:44.2,lng:18.5,altitude:1.25},0); wakeUI();
+}
+const YUGOSLAVIA_EVENTS=YU_SNAPSHOTS.map(s=>({date:s.date,lat:44.2,lng:18.5,icon:'🏛️',city:'Yugoslavia',label:s.label,src:YU_SRC_FILM,srcName:'BBC series'}));
+
 /* History branch (Bo, 29 Dec 2026): By country (countries only, then
    latest timeline + events newest->oldest) or Choose an era (era ->
    conflicts in that era). No listing everything at once. */
@@ -1547,10 +1762,12 @@ const HISTORY_COUNTRIES=[
  {id:'cuba',name:'Cuba',flag:'🇨🇺',events:CUBA_EVENTS},
  {id:'sudan',name:'Sudan',flag:'🇸🇩',events:SUDAN_EVENTS},
  {id:'ukraine',name:'Ukraine',flag:'🇺🇦',events:UKRAINE_EVENTS},
- {id:'russia',name:'Russia',flag:'🇷🇺',events:RUSSIA_EVENTS}
+ {id:'russia',name:'Russia',flag:'🇷🇺',events:RUSSIA_EVENTS},
+ {id:'yugoslavia',name:'Death of Yugoslavia',flag:'🏛️',events:YUGOSLAVIA_EVENTS}
 ];
 let historyMode='country', historyCountry=null, historyEra=null;
 const HISTORY_ERAS=[
+ {id:'1990s',name:'1990s',from:'1990-01-01',to:'1999-12-31'},
  {id:'2000s',name:'2000s',from:'2000-01-01',to:'2009-12-31'},
  {id:'2010s',name:'2010s',from:'2010-01-01',to:'2019-12-31'},
  {id:'2020s',name:'2020s',from:'2020-01-01',to:'2029-12-31'}
@@ -1563,7 +1780,8 @@ const HISTORY_CONFLICTS=[
  {country:'cuba',name:'US attack on Cuba',from:'2026-01-01',to:'2026-12-31'},
  {country:'sudan',name:'Sudan civil war',from:'2023-01-01',to:'2026-12-31'},
  {country:'ukraine',name:'Russia — Ukraine war',from:'2014-01-01',to:'2026-12-31'},
- {country:'russia',name:'Ukraine attacks inside Russia',from:'2022-01-01',to:'2026-12-31'}
+ {country:'russia',name:'Ukraine attacks inside Russia',from:'2022-01-01',to:'2026-12-31'},
+ {country:'yugoslavia',name:'Death of Yugoslavia — whole and republics',from:'1990-01-01',to:'2008-12-31'}
 ];
 function sortedEvents(c){ return [...c.events].sort((a,b)=>b.date.localeCompare(a.date)); }
 function historyEventButton(c,ev,showCountry){
@@ -1616,6 +1834,7 @@ async function openHistoryCountry(id){
   openHistoryEvent(id,sortedEvents(c)[0]); /* opens latest conflict timeline */
 }
 async function openHistoryEvent(id,ev){
+  if(id==='yugoslavia'){ setBranch('history',false); $('question').textContent='History — Death of Yugoslavia'; const idx=YU_SNAPSHOTS.findIndex(x=>x.date===ev.date); await openYugoslaviaMap('whole',idx>=0?idx:0); wakeUI(); return; }
   setBranch('history',false); setFocus(id);
   $('question').textContent='History — who, where, when?';
   if(id==='iraq'){
@@ -1721,6 +1940,7 @@ function setFocus(id, move = true){
   if(id!=='sudan' && sudanMapOpen) closeSudanMap();
   if(id!=='ukraine' && ukraineMapOpen) closeUkraineMap();
   if(id!=='russia' && russiaMapOpen) closeRussiaMap();
+  if(typeof yugoslaviaMapOpen!=='undefined' && yugoslaviaMapOpen) closeYugoslaviaMap();
   focusId = id; customFocus = null;
   const sc = SCENARIOS[id];
   $('question').textContent = `Status: ${sc.name}`;
@@ -1861,6 +2081,7 @@ async function init(){
       else if(hit && hit[0]==='sudan') openSudanMap();
       else if(hit && hit[0]==='ukraine') openUkraineMap();
       else if(hit && hit[0]==='russia') openRussiaMap();
+      else if(currentView==='history' && ['Slovenia','Croatia','Bosnia and Herz.','Serbia','Montenegro','Macedonia','Kosovo'].includes(name)) openYugoslaviaMap({'Slovenia':'slovenia','Croatia':'croatia','Bosnia and Herz.':'bosnia','Serbia':'serbia','Montenegro':'montenegro','Macedonia':'macedonia','Kosovo':'kosovo'}[name]);
       else {
         const c = centerOf(f);
         if(c){ altitude = 0.55; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:0.55}, 600); }
@@ -1927,7 +2148,7 @@ async function init(){
 const DETAIL_BARS=[['cubaMapWrap','cubaMapBar',null],['iraqMapWrap','iraqTimeline','iraqTlHead'],
  ['iranMapWrap','iranTimeline','iranTlHead'],['israelMapWrap','israelTimeline','israelTlHead'],
  ['sudanMapWrap','sudanTimeline','sudanTlHead'],['ukraineMapWrap','ukraineTimeline','ukraineTlHead'],
- ['russiaMapWrap','russiaTimeline','russiaTlHead']];
+ ['russiaMapWrap','russiaTimeline','russiaTlHead'],['yugoslaviaMapWrap','yugoslaviaTimeline','yugoslaviaTlHead']];
 function resetTimelineBars(){
   for(const [wrapId,barId] of DETAIL_BARS){
     const bar=$(barId), wrap=$(wrapId); if(!bar||!wrap) continue;

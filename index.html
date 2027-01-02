@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GEORBIT — Orbital Influence Scanner</title>
-<link rel="stylesheet" href="style.css?v=20270102-russia-test-v25">
-<script defer src="vendor/globe.gl.min.js?v=20270102-russia-test-v25"></script>
-<script defer src="vendor/topojson-client.min.js?v=20270102-russia-test-v25"></script>
-<script defer src="engine.js?v=20270102-russia-test-v25"></script>
+<link rel="stylesheet" href="style.css?v=20270102-yugoslavia-test-v26">
+<script defer src="vendor/globe.gl.min.js?v=20270102-yugoslavia-test-v26"></script>
+<script defer src="vendor/topojson-client.min.js?v=20270102-yugoslavia-test-v26"></script>
+<script defer src="engine.js?v=20270102-yugoslavia-test-v26"></script>
 </head>
 <body>
 <div id="globe" aria-label="Interactive globe"></div>
+<div id="workingBadge" aria-label="Working version">WORKING v26 · TEST</div>
 <section id="cubaMapWrap" hidden aria-label="Cuba detailed map">
   <div id="cubaMap"></div>
   <div id="cubaMapBar" class="glass">
@@ -76,6 +77,20 @@
     <div id="russiaTlControls"><button id="russiaPrev" class="tlStep" type="button" aria-label="Previous event">⏮</button><button id="russiaPlay" type="button" aria-label="Play timeline">▶</button><button id="russiaNext" class="tlStep" type="button" aria-label="Next event">⏭</button>
       <div id="russiaTrack"><input id="russiaScrub" type="range" min="0" max="10000" value="0" aria-label="Timeline"><div id="russiaTicks"></div></div>
       <span id="russiaDate"></span></div>
+  </div>
+</section>
+<section id="yugoslaviaMapWrap" hidden aria-label="Death of Yugoslavia history map">
+  <div id="yugoslaviaMap"></div>
+  <div id="yugoslaviaTimeline" class="glass">
+    <div id="yugoslaviaTlHead"><strong>🏛️ DEATH OF YUGOSLAVIA — who controlled what?</strong><button id="yugoslaviaWatch" type="button" aria-pressed="false">📺 Watch</button><button id="yugoslaviaMapClose" type="button">← Back to globe</button></div>
+    <div id="yugoslaviaViews" role="group" aria-label="Whole Yugoslavia or one republic"></div>
+    <div id="yugoslaviaSnapshotLabel"></div>
+    <div id="yugoslaviaLegend"><span><i class="yuSfrjSwatch"></i>Still in Yugoslavia</span><span><i class="yuIndSwatch"></i>Independent / leaving</span><span><i class="yuWarSwatch"></i>War on its territory</span><span><i class="yuZoneSwatch"></i>Control zone / occupied (approx.)</span><span><i class="yuDispSwatch"></i>Disputed status</span><span>Gold line = former Yugoslavia, whole</span></div>
+    <div id="yugoslaviaTlControls"><button id="yugoslaviaPrev" class="tlStep" type="button" aria-label="Previous snapshot">⏮</button><button id="yugoslaviaPlay" type="button" aria-label="Play timeline">▶</button>
+      <div id="yugoslaviaTrack"><input id="yugoslaviaScrub" type="range" min="0" max="12" step="1" value="0" aria-label="Choose date snapshot"><div id="yugoslaviaTicks"></div><div id="yugoslaviaStepNote">each step = one dated snapshot · shapes approx.</div></div>
+      <button id="yugoslaviaNext" class="tlStep" type="button" aria-label="Next snapshot">⏭</button><span id="yugoslaviaDate"></span></div>
+    <div id="yugoslaviaEvents"></div>
+    <p id="yugoslaviaSource"></p>
   </div>
 </section>
 <header id="hudTop" class="glass ui">
