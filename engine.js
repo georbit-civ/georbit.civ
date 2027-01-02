@@ -380,9 +380,10 @@ let iraqMap = null, iraqMapOpen = false, iraqMarkers = [], iraqTimer = null, ira
 let iranMap = null, iranMapOpen = false, iranMarkers = [], iranTimer = null, iranPlaying = false, iranSeaMarker = null;
 let israelMap = null, israelMapOpen = false, israelMarkers = [], israelTimer = null, israelPlaying = false;
 let sudanMap = null, sudanMapOpen = false, sudanMarkers = [], sudanTimer = null, sudanPlaying = false, sudanControlLayers = {};
+let ukraineMap = null, ukraineMapOpen = false, ukraineMarkers = [], ukraineTimer = null, ukrainePlaying = false, ukraineControlLayers = {};
 let lastPolyClick = { name:null, time:0 };
 let currentView = 'global'; /* Iraq timeline lives under History only (Bo, 29 Dec 2026) */
-function syncDetailMapHint(){ const open=cubaMapOpen || iraqMapOpen || iranMapOpen || israelMapOpen || sudanMapOpen; document.body.classList.toggle('detail-map-open', open); if(!open && typeof resetTimelineBars==='function') resetTimelineBars(); }
+function syncDetailMapHint(){ const open=cubaMapOpen || iraqMapOpen || iranMapOpen || israelMapOpen || sudanMapOpen || ukraineMapOpen; document.body.classList.toggle('detail-map-open', open); if(!open && typeof resetTimelineBars==='function') resetTimelineBars(); }
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -651,10 +652,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-timeline-hide-v7';
+    css.href='vendor/leaflet.css?v=20270102-ukraine-map-v8';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-timeline-hide-v7';
+    js.src='vendor/leaflet.js?v=20270102-ukraine-map-v8';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -1133,6 +1134,133 @@ function maybeSudanMap(){
   else if(sudanMapOpen && focusId!=='sudan') closeSudanMap();
 }
 
+
+/* Ukraine war timeline map (Bo, 2 Jan 2027): Ukraine never had a
+   detailed map, so double-click/zoom did nothing. Regional hologram
+   map incl. Crimea + Black Sea, timeline with play + prev/next arrows
+   + hide/show bar. Occupation colours are SCHEMATIC phases only --
+   no DeepStateMap data (permission still pending), not exact frontline. */
+const UKRAINE_SRC='https://en.wikipedia.org/wiki/Timeline_of_the_Russo-Ukrainian_war_(2022%E2%80%93present)';
+const UKRAINE_SRC_AP='https://www.military.com/russian-attacks-kill-12-in-ukraine-as-european-nations-report-drone-crashes-and-incursions';
+const UKRAINE_EVENTS=[
+ {date:'2014-03-18',lat:44.95,lng:34.10,icon:'🛡️',city:'Crimea',label:'Russia annexes Crimea after seizing the peninsula',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2022-02-24',lat:50.45,lng:30.52,icon:'🚀',city:'Kyiv',label:'Russia launches full-scale invasion — missiles and troops from north, east and south',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2022-04-02',lat:50.55,lng:30.22,icon:'🛡️',city:'Bucha / Kyiv',label:'Russian forces withdraw from around Kyiv; Bucha killings come to light',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2022-05-20',lat:47.10,lng:37.55,icon:'🛡️',city:'Mariupol',label:'Mariupol falls after a siege of almost three months',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2022-09-10',lat:49.99,lng:36.23,icon:'🛡️',city:'Kharkiv',label:'Ukraine counteroffensive liberates most of Kharkiv region',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2022-11-11',lat:46.64,lng:32.61,icon:'🛡️',city:'Kherson',label:'Ukraine liberates Kherson, Russia pulls across the Dnipro',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2023-05-20',lat:48.59,lng:37.99,icon:'🛡️',city:'Bakhmut',label:'Bakhmut falls after one of the longest battles of the war',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2023-06-06',lat:46.78,lng:33.37,icon:'💥',city:'Kakhovka',label:'Kakhovka dam destroyed — flooding along the Dnipro',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2024-02-17',lat:48.14,lng:37.75,icon:'🛡️',city:'Avdiivka',label:'Ukraine withdraws from Avdiivka after months of siege',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2024-08-06',lat:51.20,lng:35.27,icon:'🛡️',city:'Kursk',label:'Ukraine crosses into Russia — Kursk incursion begins',src:UKRAINE_SRC,srcName:'Timeline'},
+ {date:'2026-12-27',lat:50.45,lng:30.52,icon:'🚀',city:'Kyiv',label:'Russian attacks kill 12 in Ukraine; pressure stays highest',src:UKRAINE_SRC_AP,srcName:'AP'}
+];
+const ukraineT0=Date.parse(UKRAINE_EVENTS[0].date), ukraineT1=Date.parse('2026-12-31');
+const UKRAINE_REGIONS={
+ crimea:[[46.2,32.4],[46.2,36.8],[44.3,36.7],[44.4,32.5]],
+ donbas:[[50.0,36.8],[50.0,40.2],[47.0,40.0],[46.9,36.9]],
+ south:[[47.4,31.8],[47.4,37.8],[46.0,37.6],[45.9,32.0]],
+ khersonWest:[[47.2,31.6],[47.2,32.7],[46.4,32.7],[46.4,31.7]],
+ kharkiv:[[50.5,35.8],[50.5,38.2],[49.2,38.0],[49.1,36.0]],
+ kyivNorth:[[51.6,29.4],[51.6,31.8],[50.4,31.7],[50.3,29.6]]
+};
+function ukraineSetTime(frac){
+  const t=ukraineT0+(ukraineT1-ukraineT0)*frac;
+  let current=null;
+  UKRAINE_EVENTS.forEach((ev,i)=>{
+    const on=Date.parse(ev.date)<=t;
+    if(on) current=ev;
+    if(ukraineMarkers[i]){ const el=ukraineMarkers[i].getElement();
+      if(el){ el.style.display=on?'':'none'; el.classList.toggle('old', on && ev!==current); } }
+  });
+  const phase=(name,style)=>{ const l=ukraineControlLayers[name]; if(l) l.setStyle(style); };
+  const rus={color:'#ff4040',weight:4,opacity:1,fillColor:'#ff1a1a',fillOpacity:.62};
+  const rusLight={color:'#ff4040',weight:3,opacity:.95,fillColor:'#ff1a1a',fillOpacity:.28};
+  const none={color:'#ff2d2d',weight:0,fillOpacity:0};
+  const D=d=>Date.parse(d);
+  phase('crimea', t<D('2014-03-18')?none:rus);
+  phase('donbas', t<D('2022-02-24')?rusLight:rus);
+  phase('south', t<D('2022-02-24')?none:rus);
+  phase('khersonWest', (t>=D('2022-03-01')&&t<D('2022-11-11'))?rus:none);
+  phase('kharkiv', (t>=D('2022-02-24')&&t<D('2022-09-10'))?rus:(t>=D('2022-09-10')?rusLight:none));
+  phase('kyivNorth', (t>=D('2022-02-24')&&t<D('2022-04-02'))?rus:none);
+  $('ukraineDate').textContent=new Date(t).toISOString().slice(0,10);
+  $('ukraineEventLabel').innerHTML=current
+    ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
+    : 'Press play — the story starts in 2014.';
+  $('ukraineScrub').value=Math.round(frac*1000);
+}
+function ukraineTogglePlay(){
+  if(ukrainePlaying){ ukraineStop(); return; }
+  ukrainePlaying=true; $('ukrainePlay').textContent='⏸';
+  let frac=$('ukraineScrub').value/1000; if(frac>=0.999) frac=0;
+  let last=performance.now(), holdUntil=0;
+  clearInterval(ukraineTimer);
+  ukraineTimer=setInterval(()=>{
+    const now=performance.now(), dt=(now-last)/1000; last=now;
+    if(now<holdUntil) return;
+    frac+=dt/16;
+    if(frac>=1){ frac=1; ukraineSetTime(1); holdUntil=now+1800; frac=0; return; }
+    ukraineSetTime(frac);
+  },50);
+}
+function ukraineStop(){ ukrainePlaying=false; clearInterval(ukraineTimer); const b=$('ukrainePlay'); if(b)b.textContent='▶'; }
+async function openUkraineMap(){
+  if(ukraineMapOpen || focusId!=='ukraine' || customFocus) return;
+  ukraineMapOpen=true;
+  try{ await loadCubaMapLib(); }catch(err){ ukraineMapOpen=false; return; }
+  if(focusId!=='ukraine'){ ukraineMapOpen=false; return; }
+  $('ukraineMapWrap').hidden=false; syncDetailMapHint();
+  if(!ukraineMap){
+    ukraineMap=L.map('ukraineMap',{zoomControl:true,zoomSnap:.25,minZoom:4,maxZoom:15});
+    const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(ukraineMap);
+    let tileErr=0; tiles.on('tileerror',()=>{ if(++tileErr===3){ ukraineMap.removeLayer(tiles);
+      L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(ukraineMap); } });
+    ['Russia','Belarus','Poland','Slovakia','Hungary','Romania','Moldova'].forEach(name=>{
+      const f=countries.find(x=>countryName(x)===name); if(!f) return;
+      L.geoJSON(f,{style:{color:'#7df9ff',weight:2.5,opacity:.95,fillColor:'#00f0ff',fillOpacity:0.05}}).addTo(ukraineMap);
+    });
+    [['🇷🇺 Russia',53.5,38.5],['🇧🇾 Belarus',53.7,28.0],['🇵🇱 Poland',52.2,20.5],['Black Sea',43.2,34.5],['Crimea',45.3,34.4]].forEach(([label,lat,lng])=>{
+      L.marker([lat,lng],{interactive:false,icon:L.divIcon({className:'regionLabel',iconSize:[220,24],iconAnchor:[110,12],html:`<span>${label}</span>`})}).addTo(ukraineMap);
+    });
+    const ukraine=countries.find(f=>countryName(f)==='Ukraine');
+    if(ukraine) L.geoJSON(ukraine,{style:{color:'#ffd700',weight:5,opacity:1,fillColor:'#ffd700',fillOpacity:0.08}}).addTo(ukraineMap);
+    for(const [name,coords] of Object.entries(UKRAINE_REGIONS))
+      ukraineControlLayers[name]=L.polygon(coords,{interactive:false}).addTo(ukraineMap);
+    [['🔴 RUSSIA-HELD',48.4,38.6,'rsfZoneLabel'],['🔵 UKRAINE',49.6,27.5,'safZoneLabel']].forEach(([label,lat,lng,cls])=>{
+      L.marker([lat,lng],{interactive:false,zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[260,40],iconAnchor:[130,20],html:`<span>${label}</span>`})}).addTo(ukraineMap);
+    });
+    ukraineMarkers=UKRAINE_EVENTS.map(ev=>{
+      const icon=L.divIcon({className:'ukraineEventIcon',iconSize:[170,84],iconAnchor:[85,72],
+        html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
+      return L.marker([ev.lat,ev.lng],{icon,interactive:false,zIndexOffset:1000}).addTo(ukraineMap);
+    });
+    $('ukraineTicks').innerHTML=UKRAINE_EVENTS.map(ev=>
+      `<i style="left:${((Date.parse(ev.date)-ukraineT0)/(ukraineT1-ukraineT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
+    $('ukraineScrub').addEventListener('input',ev=>{ ukraineStop(); ukraineSetTime(ev.target.value/1000); });
+    wireTimelineArrows('ukraine',UKRAINE_EVENTS,ukraineT0,ukraineT1,ukraineStop,ukraineSetTime,()=>ukraineMap,7);
+    $('ukrainePlay').onclick=()=>ukraineTogglePlay();
+    ukraineMap.on('zoomend',()=>{ if(ukraineMap.getZoom()<=3) closeUkraineMap(); });
+  }
+  ukraineStop(); $('ukraineScrub').value=0; ukraineSetTime(0);
+  const ukraineView=()=>{ ukraineMap.invalidateSize();
+    const bar=$('ukraineTimeline').getBoundingClientRect().height||0;
+    ukraineMap.fitBounds([[43.8,21.8],[52.6,40.8]],{animate:false,paddingTopLeft:[10,10],paddingBottomRight:[10,bar+16]}); };
+  ukraineView(); setTimeout(ukraineView,80); setTimeout(ukraineView,450);
+  setTimeout(()=>{ if(ukraineMapOpen && !ukrainePlaying) ukraineTogglePlay(); },500);
+  wakeUI();
+}
+function closeUkraineMap(){
+  if(!ukraineMapOpen) return;
+  ukraineStop(); ukraineMapOpen=false; $('ukraineMapWrap').hidden=true; syncDetailMapHint();
+  altitude=1.45; globe.pointOfView({lat:49,lng:32,altitude:1.45},0); wakeUI();
+}
+function maybeUkraineMap(){
+  if(focusId==='ukraine' && !customFocus && altitude<0.62) openUkraineMap();
+  else if(ukraineMapOpen && focusId!=='ukraine') closeUkraineMap();
+}
+
 /* History branch (Bo, 29 Dec 2026): By country (countries only, then
    latest timeline + events newest->oldest) or Choose an era (era ->
    conflicts in that era). No listing everything at once. */
@@ -1144,7 +1272,8 @@ const HISTORY_COUNTRIES=[
  {id:'iran',name:'Iran',flag:'🇮🇷',events:IRAN_EVENTS},
  {id:'israel',name:'Israel',flag:'🇮🇱',events:ISRAEL_EVENTS},
  {id:'cuba',name:'Cuba',flag:'🇨🇺',events:CUBA_EVENTS},
- {id:'sudan',name:'Sudan',flag:'🇸🇩',events:SUDAN_EVENTS}
+ {id:'sudan',name:'Sudan',flag:'🇸🇩',events:SUDAN_EVENTS},
+ {id:'ukraine',name:'Ukraine',flag:'🇺🇦',events:UKRAINE_EVENTS}
 ];
 let historyMode='country', historyCountry=null, historyEra=null;
 const HISTORY_ERAS=[
@@ -1158,7 +1287,8 @@ const HISTORY_CONFLICTS=[
  {country:'israel',name:'Israel — Gaza & Lebanon war',from:'2023-01-01',to:'2027-12-31'},
  {country:'iran',name:'Iran — Israel & USA conflict',from:'2024-01-01',to:'2027-12-31'},
  {country:'cuba',name:'US attack on Cuba',from:'2026-01-01',to:'2026-12-31'},
- {country:'sudan',name:'Sudan civil war',from:'2023-01-01',to:'2026-12-31'}
+ {country:'sudan',name:'Sudan civil war',from:'2023-01-01',to:'2026-12-31'},
+ {country:'ukraine',name:'Russia — Ukraine war',from:'2014-01-01',to:'2026-12-31'}
 ];
 function sortedEvents(c){ return [...c.events].sort((a,b)=>b.date.localeCompare(a.date)); }
 function historyEventButton(c,ev,showCountry){
@@ -1229,6 +1359,10 @@ async function openHistoryEvent(id,ev){
     await openSudanMap();
     sudanStop(); sudanSetTime((Date.parse(ev.date)-sudanT0)/(sudanT1-sudanT0));
     if(sudanMap) sudanMap.setView([ev.lat,ev.lng],Math.max(sudanMap.getZoom(),7));
+  }else if(id==='ukraine'){
+    await openUkraineMap();
+    ukraineStop(); ukraineSetTime((Date.parse(ev.date)-ukraineT0)/(ukraineT1-ukraineT0));
+    if(ukraineMap) ukraineMap.setView([ev.lat,ev.lng],Math.max(ukraineMap.getZoom(),7));
   }else if(id==='cuba'){
     await openCubaMap();
     if(cubaMap) cubaMap.setView([ev.lat,ev.lng],Math.max(cubaMap.getZoom(),9));
@@ -1303,6 +1437,7 @@ function setFocus(id, move = true){
   if(id!=='iran' && iranMapOpen) closeIranMap();
   if(id!=='israel' && israelMapOpen) closeIsraelMap();
   if(id!=='sudan' && sudanMapOpen) closeSudanMap();
+  if(id!=='ukraine' && ukraineMapOpen) closeUkraineMap();
   focusId = id; customFocus = null;
   const sc = SCENARIOS[id];
   $('question').textContent = `Status: ${sc.name}`;
@@ -1391,7 +1526,7 @@ function wakeUI(){
 
 function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-timeline-hide-v7&r='+Date.now();
+  const bust='?v=20270102-ukraine-map-v8&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
@@ -1413,7 +1548,7 @@ async function init(){
   $('globe').addEventListener('pointerdown', () => { controls.autoRotate = false; wakeUI(); }, { passive:true });
   globe.onZoom(pov => {
     altitude = pov.altitude;
-    updateAttackMarker(); maybeCubaMap(); maybeIraqMap(); maybeIranMap(); maybeIsraelMap(); maybeSudanMap();
+    updateAttackMarker(); maybeCubaMap(); maybeIraqMap(); maybeIranMap(); maybeIsraelMap(); maybeSudanMap(); maybeUkraineMap();
     /* Badges shrink gracefully on zoom but stay readable. */
     const s = Math.max(0.68, Math.min(1.15, 0.55 + altitude * 0.3));
     document.documentElement.style.setProperty('--badge-scale', s.toFixed(2));
@@ -1441,6 +1576,7 @@ async function init(){
       else if(hit && hit[0]==='iran') openIranMap();
       else if(hit && hit[0]==='israel') openIsraelMap();
       else if(hit && hit[0]==='sudan') openSudanMap();
+      else if(hit && hit[0]==='ukraine') openUkraineMap();
       else {
         const c = centerOf(f);
         if(c){ altitude = 0.55; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:0.55}, 600); }
@@ -1455,11 +1591,12 @@ async function init(){
     else if(focusId==='iran' && !customFocus){ e.preventDefault(); openIranMap(); }
     else if(focusId==='israel' && !customFocus){ e.preventDefault(); openIsraelMap(); }
     else if(focusId==='sudan' && !customFocus){ e.preventDefault(); openSudanMap(); }
+    else if(focusId==='ukraine' && !customFocus){ e.preventDefault(); openUkraineMap(); }
   });
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-timeline-hide-v7',
+  for(const url of ['vendor/countries-110m.json?v=20270102-ukraine-map-v8',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
     try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }
@@ -1490,6 +1627,7 @@ async function init(){
   $('iranMapClose').onclick = () => closeIranMap();
   $('israelMapClose').onclick = () => closeIsraelMap();
   $('sudanMapClose').onclick = () => closeSudanMap();
+  $('ukraineMapClose').onclick = () => closeUkraineMap();
   $('hideBtn').onclick = e => { e.stopPropagation(); document.body.classList.add('ui-hidden'); };
   document.querySelectorAll('[data-focus]').forEach(b =>
     b.onclick = () => { setFocus(b.dataset.focus); wakeUI(); });
@@ -1502,7 +1640,7 @@ async function init(){
    it back. Applies to every detailed map. */
 const DETAIL_BARS=[['cubaMapWrap','cubaMapBar',null],['iraqMapWrap','iraqTimeline','iraqTlHead'],
  ['iranMapWrap','iranTimeline','iranTlHead'],['israelMapWrap','israelTimeline','israelTlHead'],
- ['sudanMapWrap','sudanTimeline','sudanTlHead']];
+ ['sudanMapWrap','sudanTimeline','sudanTlHead'],['ukraineMapWrap','ukraineTimeline','ukraineTlHead']];
 function resetTimelineBars(){
   for(const [wrapId,barId] of DETAIL_BARS){
     const bar=$(barId), wrap=$(wrapId); if(!bar||!wrap) continue;
