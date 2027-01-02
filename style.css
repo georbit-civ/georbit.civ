@@ -161,13 +161,13 @@ button.active{box-shadow:0 0 14px rgba(0,240,255,.35)}
 #iranTicks{position:absolute;left:0;right:0;top:0;height:10px;pointer-events:none}
 #iranTicks i{position:absolute;width:3px;height:12px;background:#ff2d2d;box-shadow:0 0 6px #ff2d2d;transform:translateX(-50%)}
 #iranDate{font:700 13px ui-monospace,monospace;color:#ffd700;white-space:nowrap}
-.iranEventIcon{background:transparent;border:none;text-align:center;pointer-events:none;animation:iranPop .45s ease-out}
+.iranEventIcon{background:transparent;border:none;text-align:center;pointer-events:none}
+.iranEventIcon.future{opacity:.55}
 @keyframes iranPop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
 .iranEventIcon .weapon{display:block;font-size:32px;line-height:1;filter:drop-shadow(0 0 8px rgba(255,120,0,.95))}
 .iranEventIcon .boom{display:block;font-size:28px;line-height:1}
 .iranEventIcon .tag{display:inline-block;margin-top:2px;background:rgba(60,0,0,.9);border:1.5px solid #ff2d2d;border-radius:8px;padding:3px 7px;color:#fff;font:700 11px ui-monospace,monospace;white-space:nowrap}
-.iranEventIcon.old{opacity:.45;animation:none}
-.iranEventIcon.old .tag{display:none}
+.iranEventIcon.old{opacity:.85}
 @media(max-width:760px){#iranTimeline{left:8px;right:8px;bottom:96px;padding:8px}#iranTlHead{flex-wrap:wrap;font-size:11px}#iranEventLabel{order:3;flex-basis:100%}}
 
 /* Israel timeline hologram map */

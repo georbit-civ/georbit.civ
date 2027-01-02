@@ -652,10 +652,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-rollback-v17';
+    css.href='vendor/leaflet.css?v=20270102-iran-v18';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-rollback-v17';
+    js.src='vendor/leaflet.js?v=20270102-iran-v18';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -848,7 +848,9 @@ function iranSetTime(frac){
     if(on) current=ev;
     if(iranMarkers[i]){
       const el=iranMarkers[i].getElement();
-      if(el){ el.style.display=on?'':'none'; el.classList.toggle('old', on && ev!==current); }
+      /* Markers/descriptions always visible (Bo): future events dimmed,
+         never hidden, tags stay like the phenomenal Iran view. */
+      if(el){ el.style.display=''; el.classList.toggle('future', !on); el.classList.toggle('old', false); }
     }
   });
   const d=new Date(t);
@@ -857,7 +859,7 @@ function iranSetTime(frac){
     ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
     : 'Press play — the story starts in 2024.';
   $('iranScrub').value=Math.round(frac*1000);
-  if(iranSeaMarker){ const el=iranSeaMarker.getElement(); if(el) el.style.display = t>=Date.parse('2025-06-22') ? '' : 'none'; }
+  if(iranSeaMarker){ const el=iranSeaMarker.getElement(); if(el) el.style.display=''; }
 }
 function iranStop(){ iranPlaying=false; clearInterval(iranTimer); const b=$('iranPlay'); if(b)b.textContent='▶'; }
 async function openIranMap(){
@@ -868,7 +870,9 @@ async function openIranMap(){
   $('iranMapWrap').hidden=false; syncDetailMapHint();
   if(!iranMap){
     const bounds=L.latLngBounds([21.0,32.0],[40.5,64.5]); /* regional: Israel, Iraq, Gulf, Hormuz, sea */
-    iranMap=L.map('iranMap',{zoomControl:true,minZoom:4,maxZoom:15,});
+    /* center+zoom up front: layers added before Leaflet has a view throw
+       in the path renderer and markers/descriptions never appear. */
+    iranMap=L.map('iranMap',{zoomControl:true,minZoom:4,maxZoom:15,center:[31,48],zoom:5});
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(iranMap);
     const iran=countries.find(f=>countryName(f)==='Iran');
@@ -905,10 +909,11 @@ async function openIranMap(){
       iranTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;iranStop();} iranSetTime(frac); },50);
     };
     iranMap.fitBounds(bounds);
-    iranMap.on('zoomend',()=>{ if(iranMap.getZoom()<=4) closeIranMap(); });
+    $('iranScrub').value=1000; /* open on latest event, all descriptions up */
   }
   iranSetTime($('iranScrub').value/1000);
-  setTimeout(()=>iranMap.invalidateSize(),60);
+  setTimeout(()=>{ iranMap.invalidateSize();
+    iranMap.fitBounds(L.latLngBounds([21.0,32.0],[40.5,64.5])); },60);
   wakeUI();
 }
 function closeIranMap(){
@@ -1526,7 +1531,7 @@ function wakeUI(){
 
 function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-rollback-v17&r='+Date.now();
+  const bust='?v=20270102-iran-v18&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
@@ -1596,7 +1601,7 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-rollback-v17',
+  for(const url of ['vendor/countries-110m.json?v=20270102-iran-v18',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
     try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }
