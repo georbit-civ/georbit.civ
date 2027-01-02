@@ -867,6 +867,7 @@ function maybeIraqMap(){
    2024-2026 direct Iran/Israel/US attacks, sources linked per event. */
 const IRAN_SRC_TIMELINE='https://www.jewsnews.co.il/explainers/iran-israel-timeline/';
 const IRAN_SRC_ISW='https://understandingwar.org/research/middle-east/iran-update-special-report-june-22-2025-morning-edition/';
+const IRAN_SRC_USNI='https://news.usni.org/2025/06/21/u-s-strikes-3-iranian-nuclear-sites-using-b-2s-sub-launched-tomahawks';
 const IRAN_SRC_REUTERS_2026='https://www.reuters.com/world/middle-east/trump-says-nobody-knows-who-is-running-iran-2026-10-06/';
 const IRAN_SRC_QESHM='https://www.reuters.com/world/middle-east/us-struck-irans-qeshm-island-wall-street-journal-reports-2026-11-03/';
 const IRAN_SRC_USATODAY_2027='https://www.usatoday.com/story/news/world/2027/01/01/us-attacks-iran-war-updates--live/93429976007/';
@@ -882,8 +883,8 @@ const IRAN_EVENTS=[
  {date:'2025-06-14',lat:27.47,lng:52.61,icon:'✈',city:'South Pars',label:'Israel attacks South Pars gas field refinery',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
  {date:'2025-06-16',lat:35.69,lng:51.39,icon:'✈',city:'Tehran',label:'Israel attacks Iranian state TV (IRIB) live on air',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
  {date:'2025-06-19',lat:34.37,lng:49.24,icon:'✈',city:'Arak',label:'Israel attacks Arak heavy water reactor',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
- {date:'2025-06-22',lat:34.88,lng:50.99,icon:'✈',city:'Fordow',label:'US B-2 bombers attack Fordow nuclear site',src:IRAN_SRC_ISW,srcName:'ISW'},
- {date:'2025-06-22',lat:33.72,lng:51.73,icon:'✈',city:'Natanz',label:'US bunker-buster bombs attack Natanz',src:IRAN_SRC_ISW,srcName:'ISW'},
+ {date:'2025-06-22',lat:34.88,lng:50.99,icon:'✈',city:'Fordow',tag:'💥 Fordow · B-2 bunker-buster',label:'USA drops 12 GBU-57 bunker-buster bombs — the biggest bombs — on Fordow nuclear site',src:IRAN_SRC_USNI,srcName:'USNI'},
+ {date:'2025-06-22',lat:33.72,lng:51.73,icon:'✈',city:'Natanz',label:'USA drops 2 more GBU-57 bunker-buster bombs on Natanz',src:IRAN_SRC_USNI,srcName:'USNI'},
  {date:'2025-06-22',lat:32.65,lng:51.67,icon:'🚀',city:'Isfahan',label:'US cruise missiles attack Isfahan nuclear site',src:IRAN_SRC_ISW,srcName:'ISW'},
  {date:'2025-06-24',lat:35.69,lng:51.39,icon:'💥',city:'Tehran',label:'Ceasefire ends the 12-day war',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
  {date:'2026-02-28',lat:35.69,lng:51.39,icon:'✈',city:'Tehran',label:'US-Israel war on Iran begins — Khamenei killed',src:IRAN_SRC_REUTERS_2026,srcName:'Reuters'},
@@ -949,7 +950,7 @@ async function openIranMap(){
       html:'<span>🚀 🇺🇸 USA — attack from the sea<br><small>submarine missiles · 22 Jun 2025 · exact spot not disclosed</small></span>'})}).addTo(iranMap);
     iranMarkers=IRAN_EVENTS.map(ev=>{
       const icon=L.divIcon({className:'iranEventIcon',iconSize:[150,84],iconAnchor:[75,72],
-        html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
+        html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.tag||ev.city+' · '+ev.date}</span>`});
       return L.marker([ev.lat,ev.lng],{icon,interactive:false}).addTo(iranMap);
     });
     $('iranTicks').innerHTML=IRAN_EVENTS.map(ev=>
