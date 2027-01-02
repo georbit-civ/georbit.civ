@@ -652,10 +652,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-iran-v18';
+    css.href='vendor/leaflet.css?v=20270102-timelines-v19';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-iran-v18';
+    js.src='vendor/leaflet.js?v=20270102-timelines-v19';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -722,29 +722,90 @@ const IRAQ_EVENTS=[
  {date:'2020-01-03',lat:33.26,lng:44.23,icon:'🚀',city:'Baghdad',label:'US drone attack kills Qasem Soleimani',src:IRAQ_SRC2,srcName:'CNN'}
 ];
 
-/* Timeline arrows (Bo, 2 Jan 2027): jump event to event without play.
-   Play stays; arrows stop playback and land exactly on prev/next event,
-   wrapping at the ends, and centre the map on that event. */
-function stepTimeline(events,t0,t1,scrubId,dir,stop,setTime,getMap,zoom){
-  stop();
-  const cur=t0+(t1-t0)*($(scrubId).value/1000);
-  const times=[...new Set(events.map(ev=>Date.parse(ev.date)))].sort((a,b)=>a-b);
-  let target;
-  if(dir>0) target=times.find(t=>t>cur+1000) ?? times[0];
-  else target=[...times].reverse().find(t=>t<cur-1000) ?? times[times.length-1];
-  setTime((target-t0)/(t1-t0));
-  const ev=[...events].reverse().find(x=>Date.parse(x.date)===target);
-  const map=getMap && getMap();
-  if(map && ev) map.setView([ev.lat,ev.lng],Math.max(map.getZoom(),zoom||7),{animate:true});
+/* Shared timeline playback engine (Bo, 2 Jan 2027): ONE engine for every
+   detailed map (Iraq, Iran, Israel, Sudan, Ukraine) so play/next/prev/scrub
+   behave identically everywhere.
+   Why timelines "randomly stopped" before: (a) each map had its own fixed
+   setInterval increment, so a throttled/janky tab silently fell behind and
+   looked frozen; (b) position was read back from the scrub slider rounded to
+   1000 steps, so clustered events (e.g. Iran June 2025, days apart) rounded
+   onto the same step and Next landed on the same event again; (c) arrows and
+   scrub clicks always stopped playback, so pressing Next during play killed it.
+   Now: position is kept precisely in the player (scrub is 10000 steps and only
+   a display), time advances by real timestamp, Next/Prev use a half-day
+   tolerance, and stepping/scrubbing preserves the playing state. At the end
+   the story holds briefly, then loops. */
+const TL_SCRUB_MAX=10000;
+const tlPlayers={};
+function tlClampFrac(f){ return Math.min(1,Math.max(0,+f||0)); }
+function tlSync(name,frac){ const p=tlPlayers[name]; if(p && !p.applying) p.frac=tlClampFrac(frac); }
+function tlApply(p,frac){ p.frac=tlClampFrac(frac); p.applying=true; try{ p.setTime(p.frac); }finally{ p.applying=false; } }
+function tlSetPlaying(p,on){ p.playing=on; if(p.syncPlaying) p.syncPlaying(on);
+  const b=$(p.name+'Play'); if(b) b.textContent=on?'⏸':'▶'; }
+function tlStop(name){ const p=tlPlayers[name]; if(!p) return;
+  if(p.timer) clearInterval(p.timer); p.timer=null; p.holdUntil=0; tlSetPlaying(p,false); }
+function tlStart(p){
+  if(p.timer) clearInterval(p.timer);
+  if(p.frac>=0.999) p.frac=0;
+  tlSetPlaying(p,true);
+  p.last=performance.now(); p.holdUntil=0;
+  p.timer=setInterval(()=>{
+    if(!p.playing) return;
+    const now=performance.now();
+    let dt=(now-p.last)/1000; p.last=now;
+    if(now<p.holdUntil) return;
+    if(!(dt>0)) return;
+    if(dt>1) dt=1; /* tab asleep/throttled: advance at most 1s, never jump or stall */
+    p.frac+=dt/p.duration;
+    if(p.frac>=1){
+      tlApply(p,1);
+      if(p.loop){ p.frac=0; p.holdUntil=now+1800; p.last=now; }
+      else tlStop(p.name);
+      return;
+    }
+    tlApply(p,p.frac);
+  },50);
 }
-function wireTimelineArrows(name,events,t0,t1,stop,setTime,getMap,zoom){
-  const prev=$(name+'Prev'), next=$(name+'Next');
-  if(prev) prev.onclick=()=>stepTimeline(events,t0,t1,name+'Scrub',-1,stop,setTime,getMap,zoom);
-  if(next) next.onclick=()=>stepTimeline(events,t0,t1,name+'Scrub',1,stop,setTime,getMap,zoom);
+function tlToggle(name){ const p=tlPlayers[name]; if(!p) return;
+  if(p.playing) tlStop(name); else tlStart(p); }
+function tlStep(name,dir){
+  const p=tlPlayers[name]; if(!p) return;
+  const wasPlaying=p.playing;
+  const cur=p.t0+(p.t1-p.t0)*p.frac;
+  /* Half a day (or one scrub step) of tolerance: clustered events days apart
+     must still step cleanly instead of landing on themselves. */
+  const eps=Math.max(43200000,(p.t1-p.t0)/TL_SCRUB_MAX);
+  let target;
+  if(dir>0) target=p.times.find(t=>t>cur+eps) ?? p.times[0];
+  else target=[...p.times].reverse().find(t=>t<cur-eps) ?? p.times[p.times.length-1];
+  tlApply(p,(target-p.t0)/(p.t1-p.t0));
+  const ev=[...p.events].reverse().find(x=>Date.parse(x.date)===target);
+  const map=p.getMap && p.getMap();
+  if(map && ev) map.setView([ev.lat,ev.lng],Math.max(map.getZoom(),p.zoom||7),{animate:true});
+  if(wasPlaying){ p.last=performance.now(); p.holdUntil=0; if(!p.timer) tlStart(p); }
+}
+function wireTimeline(name,cfg){
+  const scrub=$(name+'Scrub');
+  if(scrub){ scrub.max=TL_SCRUB_MAX; scrub.step=1; }
+  const p=tlPlayers[name]={ name, frac:scrub?tlClampFrac(scrub.value/TL_SCRUB_MAX):0,
+    playing:false, timer:null, last:0, holdUntil:0, applying:false,
+    events:cfg.events, t0:cfg.t0, t1:cfg.t1, setTime:cfg.setTime, getMap:cfg.getMap,
+    zoom:cfg.zoom, duration:cfg.duration||24, loop:cfg.loop!==false, syncPlaying:cfg.syncPlaying,
+    times:[...new Set(cfg.events.map(ev=>Date.parse(ev.date)))].sort((a,b)=>a-b) };
+  if(scrub) scrub.addEventListener('input',ev=>{
+    const wasPlaying=p.playing;
+    tlApply(p,ev.target.value/TL_SCRUB_MAX);
+    if(wasPlaying){ p.last=performance.now(); p.holdUntil=0; if(!p.timer) tlStart(p); }
+  });
+  const prev=$(name+'Prev'), next=$(name+'Next'), play=$(name+'Play');
+  if(prev) prev.onclick=()=>tlStep(name,-1);
+  if(next) next.onclick=()=>tlStep(name,1);
+  if(play) play.onclick=()=>tlToggle(name);
+  return p;
 }
 
 const iraqT0=Date.parse(IRAQ_EVENTS[0].date), iraqT1=Date.parse(IRAQ_EVENTS[IRAQ_EVENTS.length-1].date);
-function iraqSetTime(frac){
+function iraqSetTime(frac){ tlSync('iraq',frac);
   const t=iraqT0+(iraqT1-iraqT0)*frac;
   let current=null;
   IRAQ_EVENTS.forEach((e,i)=>{
@@ -760,9 +821,9 @@ function iraqSetTime(frac){
   $('iraqEventLabel').innerHTML=current
     ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
     : 'Press play — the story starts in 2003.';
-  $('iraqScrub').value=Math.round(frac*1000);
+  $('iraqScrub').value=Math.round(frac*TL_SCRUB_MAX);
 }
-function iraqStop(){ iraqPlaying=false; clearInterval(iraqTimer); const b=$('iraqPlay'); if(b)b.textContent='▶'; }
+function iraqStop(){ tlStop('iraq'); iraqPlaying=false; clearInterval(iraqTimer); const b=$('iraqPlay'); if(b)b.textContent='▶'; }
 async function openIraqMap(){
   if(iraqMapOpen || currentView!=='history' || focusId!=='iraq' || customFocus) return;
   iraqMapOpen=true;
@@ -783,18 +844,11 @@ async function openIraqMap(){
     });
     $('iraqTicks').innerHTML=IRAQ_EVENTS.map(e=>
       `<i style="left:${((Date.parse(e.date)-iraqT0)/(iraqT1-iraqT0)*100).toFixed(2)}%" title="${e.date} ${e.city}"></i>`).join('');
-    $('iraqScrub').addEventListener('input',ev=>{ iraqStop(); iraqSetTime(ev.target.value/1000); });
-    wireTimelineArrows('iraq',IRAQ_EVENTS,iraqT0,iraqT1,iraqStop,iraqSetTime,()=>iraqMap,7);
-    $('iraqPlay').onclick=()=>{
-      if(iraqPlaying){ iraqStop(); return; }
-      iraqPlaying=true; $('iraqPlay').textContent='⏸';
-      let frac=$('iraqScrub').value/1000; if(frac>=0.999) frac=0;
-      iraqTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;iraqStop();} iraqSetTime(frac); },50);
-    };
+    wireTimeline('iraq',{events:IRAQ_EVENTS,t0:iraqT0,t1:iraqT1,setTime:iraqSetTime,getMap:()=>iraqMap,zoom:7,duration:24,syncPlaying:v=>{iraqPlaying=v;}});
     iraqMap.fitBounds(bounds);
     iraqMap.on('zoomend',()=>{ if(iraqMap.getZoom()<=5) closeIraqMap(); });
   }
-  iraqSetTime($('iraqScrub').value/1000);
+  iraqSetTime($('iraqScrub').value/TL_SCRUB_MAX);
   setTimeout(()=>iraqMap.invalidateSize(),60);
   wakeUI();
 }
@@ -840,7 +894,7 @@ const IRAN_EVENTS=[
  {date:'2027-01-02',lat:32.08,lng:34.78,icon:'🚀',city:'Tel Aviv',label:'Iran fires missiles back toward Israel',src:IRAN_SRC_USATODAY_2027,srcName:'USA TODAY'}
 ];
 const iranT0=Date.parse(IRAN_EVENTS[0].date), iranT1=Date.parse(IRAN_EVENTS[IRAN_EVENTS.length-1].date);
-function iranSetTime(frac){
+function iranSetTime(frac){ tlSync('iran',frac);
   const t=iranT0+(iranT1-iranT0)*frac;
   let current=null;
   IRAN_EVENTS.forEach((ev,i)=>{
@@ -858,10 +912,10 @@ function iranSetTime(frac){
   $('iranEventLabel').innerHTML=current
     ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
     : 'Press play — the story starts in 2024.';
-  $('iranScrub').value=Math.round(frac*1000);
+  $('iranScrub').value=Math.round(frac*TL_SCRUB_MAX);
   if(iranSeaMarker){ const el=iranSeaMarker.getElement(); if(el) el.style.display=''; }
 }
-function iranStop(){ iranPlaying=false; clearInterval(iranTimer); const b=$('iranPlay'); if(b)b.textContent='▶'; }
+function iranStop(){ tlStop('iran'); iranPlaying=false; clearInterval(iranTimer); const b=$('iranPlay'); if(b)b.textContent='▶'; }
 async function openIranMap(){
   if(iranMapOpen || focusId!=='iran' || customFocus) return;
   iranMapOpen=true;
@@ -900,18 +954,11 @@ async function openIranMap(){
     });
     $('iranTicks').innerHTML=IRAN_EVENTS.map(ev=>
       `<i style="left:${((Date.parse(ev.date)-iranT0)/(iranT1-iranT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
-    $('iranScrub').addEventListener('input',ev=>{ iranStop(); iranSetTime(ev.target.value/1000); });
-    wireTimelineArrows('iran',IRAN_EVENTS,iranT0,iranT1,iranStop,iranSetTime,()=>iranMap,6);
-    $('iranPlay').onclick=()=>{
-      if(iranPlaying){ iranStop(); return; }
-      iranPlaying=true; $('iranPlay').textContent='⏸';
-      let frac=$('iranScrub').value/1000; if(frac>=0.999) frac=0;
-      iranTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;iranStop();} iranSetTime(frac); },50);
-    };
+    wireTimeline('iran',{events:IRAN_EVENTS,t0:iranT0,t1:iranT1,setTime:iranSetTime,getMap:()=>iranMap,zoom:6,duration:24,syncPlaying:v=>{iranPlaying=v;}});
     iranMap.fitBounds(bounds);
-    $('iranScrub').value=1000; /* open on latest event, all descriptions up */
+    $('iranScrub').value=TL_SCRUB_MAX; /* open on latest event, all descriptions up */
   }
-  iranSetTime($('iranScrub').value/1000);
+  iranSetTime($('iranScrub').value/TL_SCRUB_MAX);
   setTimeout(()=>{ iranMap.invalidateSize();
     iranMap.fitBounds(L.latLngBounds([21.0,32.0],[40.5,64.5])); },60);
   wakeUI();
@@ -950,7 +997,7 @@ const ISRAEL_EVENTS=[
  {date:'2026-03-02',lat:33.28,lng:35.57,icon:'🚀',city:'Northern Israel',label:'Hezbollah fires on northern Israel again',src:ISRAEL_SRC_LOOP,srcName:'Timeline'}
 ];
 const israelT0=Date.parse(ISRAEL_EVENTS[0].date), israelT1=Date.parse(ISRAEL_EVENTS[ISRAEL_EVENTS.length-1].date);
-function israelSetTime(frac){
+function israelSetTime(frac){ tlSync('israel',frac);
   const t=israelT0+(israelT1-israelT0)*frac;
   let current=null;
   ISRAEL_EVENTS.forEach((ev,i)=>{
@@ -966,9 +1013,9 @@ function israelSetTime(frac){
   $('israelEventLabel').innerHTML=current
     ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
     : 'Press play — the story starts in 2023.';
-  $('israelScrub').value=Math.round(frac*1000);
+  $('israelScrub').value=Math.round(frac*TL_SCRUB_MAX);
 }
-function israelStop(){ israelPlaying=false; clearInterval(israelTimer); const b=$('israelPlay'); if(b)b.textContent='▶'; }
+function israelStop(){ tlStop('israel'); israelPlaying=false; clearInterval(israelTimer); const b=$('israelPlay'); if(b)b.textContent='▶'; }
 async function openIsraelMap(){
   if(israelMapOpen || focusId!=='israel' || customFocus) return;
   israelMapOpen=true;
@@ -989,18 +1036,11 @@ async function openIsraelMap(){
     });
     $('israelTicks').innerHTML=ISRAEL_EVENTS.map(ev=>
       `<i style="left:${((Date.parse(ev.date)-israelT0)/(israelT1-israelT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
-    $('israelScrub').addEventListener('input',ev=>{ israelStop(); israelSetTime(ev.target.value/1000); });
-    wireTimelineArrows('israel',ISRAEL_EVENTS,israelT0,israelT1,israelStop,israelSetTime,()=>israelMap,8);
-    $('israelPlay').onclick=()=>{
-      if(israelPlaying){ israelStop(); return; }
-      israelPlaying=true; $('israelPlay').textContent='⏸';
-      let frac=$('israelScrub').value/1000; if(frac>=0.999) frac=0;
-      israelTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;israelStop();} israelSetTime(frac); },50);
-    };
+    wireTimeline('israel',{events:ISRAEL_EVENTS,t0:israelT0,t1:israelT1,setTime:israelSetTime,getMap:()=>israelMap,zoom:8,duration:24,syncPlaying:v=>{israelPlaying=v;}});
     israelMap.fitBounds(bounds);
     israelMap.on('zoomend',()=>{ if(israelMap.getZoom()<=5) closeIsraelMap(); });
   }
-  israelSetTime($('israelScrub').value/1000);
+  israelSetTime($('israelScrub').value/TL_SCRUB_MAX);
   setTimeout(()=>israelMap.invalidateSize(),60);
   wakeUI();
 }
@@ -1040,7 +1080,7 @@ const SUDAN_REGIONS={
  kordofan:[[15.2,27.8],[15.2,32.4],[11.8,32.2],[11.5,28.2]],
  east:[[18.5,34.0],[18.5,38.6],[12.2,38.2],[12.0,34.2]]
 };
-function sudanSetTime(frac){
+function sudanSetTime(frac){ tlSync('sudan',frac);
   const t=sudanT0+(sudanT1-sudanT0)*frac;
   let current=null;
   SUDAN_EVENTS.forEach((ev,i)=>{
@@ -1064,23 +1104,10 @@ function sudanSetTime(frac){
   $('sudanEventLabel').innerHTML=current
     ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
     : 'Press play — the story starts in April 2023.';
-  $('sudanScrub').value=Math.round(frac*1000);
+  $('sudanScrub').value=Math.round(frac*TL_SCRUB_MAX);
 }
-function sudanTogglePlay(){
-  if(sudanPlaying){ sudanStop(); return; }
-  sudanPlaying=true; $('sudanPlay').textContent='⏸';
-  let frac=$('sudanScrub').value/1000; if(frac>=0.999) frac=0;
-  let last=performance.now(), holdUntil=0;
-  clearInterval(sudanTimer);
-  sudanTimer=setInterval(()=>{
-    const now=performance.now(), dt=(now-last)/1000; last=now;
-    if(now<holdUntil) return;
-    frac+=dt/12; /* full story in 12s, timestamp-based so Firefox throttling cannot stall it */
-    if(frac>=1){ frac=1; sudanSetTime(1); holdUntil=now+1800; frac=0; return; } /* hold end, then loop */
-    sudanSetTime(frac);
-  },50);
-}
-function sudanStop(){ sudanPlaying=false; clearInterval(sudanTimer); const b=$('sudanPlay'); if(b)b.textContent='▶'; }
+function sudanTogglePlay(){ tlToggle('sudan'); }
+function sudanStop(){ tlStop('sudan'); sudanPlaying=false; clearInterval(sudanTimer); const b=$('sudanPlay'); if(b)b.textContent='▶'; }
 async function openSudanMap(){
   if(sudanMapOpen || focusId!=='sudan' || customFocus) return;
   sudanMapOpen=true;
@@ -1115,9 +1142,7 @@ async function openSudanMap(){
     });
     $('sudanTicks').innerHTML=SUDAN_EVENTS.map(ev=>
       `<i style="left:${((Date.parse(ev.date)-sudanT0)/(sudanT1-sudanT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
-    $('sudanScrub').addEventListener('input',ev=>{ sudanStop(); sudanSetTime(ev.target.value/1000); });
-    wireTimelineArrows('sudan',SUDAN_EVENTS,sudanT0,sudanT1,sudanStop,sudanSetTime,()=>sudanMap,6);
-    $('sudanPlay').onclick=()=>sudanTogglePlay();
+    wireTimeline('sudan',{events:SUDAN_EVENTS,t0:sudanT0,t1:sudanT1,setTime:sudanSetTime,getMap:()=>sudanMap,zoom:6,duration:12,syncPlaying:v=>{sudanPlaying=v;}});
     sudanMap.on('zoomend',()=>{ if(sudanMap.getZoom()<=4) closeSudanMap(); });
   }
   /* Every open restarts visibly: Sudan fills frame, timeline from 2023 */
@@ -1169,7 +1194,7 @@ const UKRAINE_REGIONS={
  kharkiv:[[50.5,35.8],[50.5,38.2],[49.2,38.0],[49.1,36.0]],
  kyivNorth:[[51.6,29.4],[51.6,31.8],[50.4,31.7],[50.3,29.6]]
 };
-function ukraineSetTime(frac){
+function ukraineSetTime(frac){ tlSync('ukraine',frac);
   const t=ukraineT0+(ukraineT1-ukraineT0)*frac;
   let current=null;
   UKRAINE_EVENTS.forEach((ev,i)=>{
@@ -1193,23 +1218,10 @@ function ukraineSetTime(frac){
   $('ukraineEventLabel').innerHTML=current
     ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
     : 'Press play — the story starts in 2014.';
-  $('ukraineScrub').value=Math.round(frac*1000);
+  $('ukraineScrub').value=Math.round(frac*TL_SCRUB_MAX);
 }
-function ukraineTogglePlay(){
-  if(ukrainePlaying){ ukraineStop(); return; }
-  ukrainePlaying=true; $('ukrainePlay').textContent='⏸';
-  let frac=$('ukraineScrub').value/1000; if(frac>=0.999) frac=0;
-  let last=performance.now(), holdUntil=0;
-  clearInterval(ukraineTimer);
-  ukraineTimer=setInterval(()=>{
-    const now=performance.now(), dt=(now-last)/1000; last=now;
-    if(now<holdUntil) return;
-    frac+=dt/16;
-    if(frac>=1){ frac=1; ukraineSetTime(1); holdUntil=now+1800; frac=0; return; }
-    ukraineSetTime(frac);
-  },50);
-}
-function ukraineStop(){ ukrainePlaying=false; clearInterval(ukraineTimer); const b=$('ukrainePlay'); if(b)b.textContent='▶'; }
+function ukraineTogglePlay(){ tlToggle('ukraine'); }
+function ukraineStop(){ tlStop('ukraine'); ukrainePlaying=false; clearInterval(ukraineTimer); const b=$('ukrainePlay'); if(b)b.textContent='▶'; }
 async function openUkraineMap(){
   if(ukraineMapOpen || focusId!=='ukraine' || customFocus) return;
   ukraineMapOpen=true;
@@ -1243,9 +1255,7 @@ async function openUkraineMap(){
     });
     $('ukraineTicks').innerHTML=UKRAINE_EVENTS.map(ev=>
       `<i style="left:${((Date.parse(ev.date)-ukraineT0)/(ukraineT1-ukraineT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
-    $('ukraineScrub').addEventListener('input',ev=>{ ukraineStop(); ukraineSetTime(ev.target.value/1000); });
-    wireTimelineArrows('ukraine',UKRAINE_EVENTS,ukraineT0,ukraineT1,ukraineStop,ukraineSetTime,()=>ukraineMap,7);
-    $('ukrainePlay').onclick=()=>ukraineTogglePlay();
+    wireTimeline('ukraine',{events:UKRAINE_EVENTS,t0:ukraineT0,t1:ukraineT1,setTime:ukraineSetTime,getMap:()=>ukraineMap,zoom:7,duration:16,syncPlaying:v=>{ukrainePlaying=v;}});
     ukraineMap.on('zoomend',()=>{ if(ukraineMap.getZoom()<=3) closeUkraineMap(); });
   }
   ukraineStop(); $('ukraineScrub').value=0; ukraineSetTime(0);
@@ -1531,7 +1541,7 @@ function wakeUI(){
 
 function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-iran-v18&r='+Date.now();
+  const bust='?v=20270102-timelines-v19&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
@@ -1601,7 +1611,7 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-iran-v18',
+  for(const url of ['vendor/countries-110m.json?v=20270102-timelines-v19',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
     try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }

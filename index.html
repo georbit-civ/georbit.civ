@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GEORBIT — Orbital Influence Scanner</title>
-<link rel="stylesheet" href="style.css?v=20270102-iran-v18">
-<script defer src="vendor/globe.gl.min.js?v=20270102-iran-v18"></script>
-<script defer src="vendor/topojson-client.min.js?v=20270102-iran-v18"></script>
-<script defer src="engine.js?v=20270102-iran-v18"></script>
+<link rel="stylesheet" href="style.css?v=20270102-timelines-v19">
+<script defer src="vendor/globe.gl.min.js?v=20270102-timelines-v19"></script>
+<script defer src="vendor/topojson-client.min.js?v=20270102-timelines-v19"></script>
+<script defer src="engine.js?v=20270102-timelines-v19"></script>
 </head>
 <body>
 <div id="globe" aria-label="Interactive globe"></div>
@@ -23,7 +23,7 @@
   <div id="iraqTimeline" class="glass">
     <div id="iraqTlHead"><strong>🇮🇶 IRAQ — war timeline</strong><span id="iraqEventLabel"></span><button id="iraqMapClose" type="button">← Back to globe</button></div>
     <div id="iraqTlControls"><button id="iraqPrev" class="tlStep" type="button" aria-label="Previous event">⏮</button><button id="iraqPlay" type="button" aria-label="Play timeline">▶</button><button id="iraqNext" class="tlStep" type="button" aria-label="Next event">⏭</button>
-      <div id="iraqTrack"><input id="iraqScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><div id="iraqTicks"></div></div>
+      <div id="iraqTrack"><input id="iraqScrub" type="range" min="0" max="10000" value="0" aria-label="Timeline"><div id="iraqTicks"></div></div>
       <span id="iraqDate"></span></div>
   </div>
 </section>
@@ -32,7 +32,7 @@
   <div id="iranTimeline" class="glass">
     <div id="iranTlHead"><strong>🇮🇷 IRAN — war timeline</strong><span id="iranEventLabel"></span><button id="iranMapClose" type="button">← Back to globe</button></div>
     <div id="iranTlControls"><button id="iranPrev" class="tlStep" type="button" aria-label="Previous event">⏮</button><button id="iranPlay" type="button" aria-label="Play timeline">▶</button><button id="iranNext" class="tlStep" type="button" aria-label="Next event">⏭</button>
-      <div id="iranTrack"><input id="iranScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><div id="iranTicks"></div></div>
+      <div id="iranTrack"><input id="iranScrub" type="range" min="0" max="10000" value="0" aria-label="Timeline"><div id="iranTicks"></div></div>
       <span id="iranDate"></span></div>
   </div>
 </section>
@@ -41,7 +41,7 @@
   <div id="israelTimeline" class="glass">
     <div id="israelTlHead"><strong>🇮🇱 ISRAEL — war timeline</strong><span id="israelEventLabel"></span><button id="israelMapClose" type="button">← Back to globe</button></div>
     <div id="israelTlControls"><button id="israelPrev" class="tlStep" type="button" aria-label="Previous event">⏮</button><button id="israelPlay" type="button" aria-label="Play timeline">▶</button><button id="israelNext" class="tlStep" type="button" aria-label="Next event">⏭</button>
-      <div id="israelTrack"><input id="israelScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><div id="israelTicks"></div></div>
+      <div id="israelTrack"><input id="israelScrub" type="range" min="0" max="10000" value="0" aria-label="Timeline"><div id="israelTicks"></div></div>
       <span id="israelDate"></span></div>
   </div>
 </section>
@@ -51,7 +51,7 @@
     <div id="sudanTlHead"><strong>🇸🇩 SUDAN — war timeline</strong><span id="sudanEventLabel"></span><button id="sudanMapClose" type="button">← Back to globe</button></div>
     <div id="sudanLegend"><span><i class="rsfSwatch"></i>RSF-held (approx.)</span><span><i class="safSwatch"></i>Army-held / retaken</span><span>Outside pressure: Ethiopia, UAE, Chad, Egypt — claims and denials noted, see event source</span></div>
     <div id="sudanTlControls"><button id="sudanPrev" class="tlStep" type="button" aria-label="Previous event">⏮</button><button id="sudanPlay" type="button" aria-label="Play timeline">▶</button><button id="sudanNext" class="tlStep" type="button" aria-label="Next event">⏭</button>
-      <div id="sudanTrack"><input id="sudanScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><div id="sudanTicks"></div></div>
+      <div id="sudanTrack"><input id="sudanScrub" type="range" min="0" max="10000" value="0" aria-label="Timeline"><div id="sudanTicks"></div></div>
       <span id="sudanDate"></span></div>
   </div>
 </section>
@@ -61,7 +61,7 @@
     <div id="ukraineTlHead"><strong>🇺🇦 UKRAINE — war timeline</strong><span id="ukraineEventLabel"></span><button id="ukraineMapClose" type="button">← Back to globe</button></div>
     <div id="ukraineLegend"><span><i class="rusSwatch"></i>Russian-held (approx.)</span><span><i class="ukrSwatch"></i>Ukraine-held</span><span>Schematic phases, not an exact frontline</span></div>
     <div id="ukraineTlControls"><button id="ukrainePrev" class="tlStep" type="button" aria-label="Previous event">⏮</button><button id="ukrainePlay" type="button" aria-label="Play timeline">▶</button><button id="ukraineNext" class="tlStep" type="button" aria-label="Next event">⏭</button>
-      <div id="ukraineTrack"><input id="ukraineScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><div id="ukraineTicks"></div></div>
+      <div id="ukraineTrack"><input id="ukraineScrub" type="range" min="0" max="10000" value="0" aria-label="Timeline"><div id="ukraineTicks"></div></div>
       <span id="ukraineDate"></span></div>
   </div>
 </section>
