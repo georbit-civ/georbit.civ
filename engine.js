@@ -651,10 +651,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+    css.href='vendor/leaflet.css?v=20270102-local-vendor';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+    js.src='vendor/leaflet.js?v=20270102-local-vendor';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -1405,9 +1405,17 @@ async function init(){
     else if(focusId==='sudan' && !customFocus){ e.preventDefault(); openSudanMap(); }
   });
 
-  const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
-  const topo = await res.json();
-  const { feature } = await import('https://cdn.jsdelivr.net/npm/topojson-client@3/+esm');
+  /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
+  let topo = null, lastErr = null;
+  for(const url of ['vendor/countries-110m.json?v=20270102-local-vendor',
+                    'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
+                    'https://unpkg.com/world-atlas@2/countries-110m.json']){
+    try{ const res = await fetch(url); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }
+    catch(err){ lastErr = err; }
+  }
+  if(!topo) throw lastErr || new Error('countries data unavailable');
+  const feature = (window.topojson && window.topojson.feature)
+    || (await import('https://cdn.jsdelivr.net/npm/topojson-client@3/+esm')).feature;
   countries = feature(topo, topo.objects.countries).features
     .filter(f => countryName(f) !== 'Antarctica');
 
