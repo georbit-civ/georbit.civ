@@ -336,10 +336,10 @@ body.detail-map-open #historyMenu{display:none !important}
 #sudanTicks{position:absolute;left:0;right:0;top:0;height:10px;pointer-events:none}
 #sudanTicks i{position:absolute;width:3px;height:12px;background:#ff2d2d;box-shadow:0 0 6px #ff2d2d;transform:translateX(-50%)}
 #sudanDate{font:700 13px ui-monospace,monospace;color:#ffd700;white-space:nowrap}
-.sudanEventIcon{background:transparent;border:none;text-align:center;pointer-events:none;animation:iranPop .45s ease-out}
+.sudanEventIcon{background:transparent;border:none;text-align:center;pointer-events:none}
 .sudanEventIcon .ring{display:block;width:54px;height:54px;margin:0 auto -46px;border:4px solid #ff4040;border-radius:50%;box-shadow:0 0 26px rgba(255,45,45,.95);animation:sudanPulse 1.1s ease-out infinite}
 @keyframes sudanPulse{0%{transform:scale(.55);opacity:1}100%{transform:scale(1.5);opacity:0}}
-.sudanEventIcon .weapon{display:block;font-size:40px;line-height:1;filter:drop-shadow(0 0 8px rgba(255,120,0,.95))}
+.sudanEventIcon .weapon{display:block;font-size:40px;line-height:1;filter:drop-shadow(0 0 8px rgba(255,120,0,.95));animation:iranPop .45s ease-out}
 .sudanEventIcon .boom{display:block;font-size:36px;line-height:1}
 .sudanEventIcon .tag{display:inline-block;margin-top:2px;background:rgba(60,0,0,.95);border:2px solid #ff4040;border-radius:8px;padding:4px 9px;color:#fff;font:800 13px ui-monospace,monospace;white-space:nowrap}
 .sudanEventIcon.old{opacity:.8;animation:none}
@@ -366,10 +366,10 @@ body.detail-map-open #historyMenu{display:none !important}
   /* Sudan mobile fix: legend text pushed play/scrub/date below the
      scroll fold, so nothing visibly moved. Compact legend, capped
      label, controls always visible in the bar. */
-  #sudanTimeline{max-height:52dvh;overflow:hidden;display:flex;flex-direction:column}
+  #sudanTimeline{max-height:40dvh;overflow:hidden;display:flex;flex-direction:column}
   #sudanLegend{gap:10px;font-size:11px;margin-top:5px;flex:none}
   #sudanLegend span:last-child{display:none}
-  #sudanEventLabel{max-height:16dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #sudanEventLabel{max-height:11dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
   #sudanTlControls{flex:none;margin-top:8px}
   .rsfZoneLabel span,.safZoneLabel span{font-size:16px;padding:5px 12px}
   .sudanEventIcon .tag{font-size:12px}
