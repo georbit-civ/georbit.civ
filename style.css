@@ -400,7 +400,7 @@ body.detail-map-open #historyMenu{display:none !important}
 #ukraineMapWrap{position:fixed;inset:0;z-index:5;background:#010308}
 #ukraineMapWrap[hidden]{display:none}
 #ukraineMap{position:absolute;inset:0;background:#07304a}
-#ukraineMap .leaflet-tile{filter:invert(1) hue-rotate(180deg) saturate(.9) brightness(1.55) contrast(1.05)}
+#ukraineMap .leaflet-tile{filter:invert(1) hue-rotate(180deg) saturate(.75) brightness(.92) contrast(.92)}
 #ukraineMap .leaflet-overlay-pane{z-index:650}
 #ukraineMap .leaflet-marker-pane{z-index:700}
 #ukraineTimeline{position:absolute;left:14px;right:14px;bottom:14px;z-index:600;padding:10px 14px;color:#fff;transition:transform .35s ease,opacity .35s ease}
@@ -426,8 +426,11 @@ body.detail-map-open #historyMenu{display:none !important}
 .ukraineEventIcon .weapon{display:block;font-size:40px;line-height:1;filter:drop-shadow(0 0 8px rgba(255,120,0,.95))}
 .ukraineEventIcon .boom{display:block;font-size:36px;line-height:1}
 .ukraineEventIcon .tag{display:inline-block;margin-top:2px;background:rgba(60,0,0,.95);border:2px solid #ff4040;border-radius:8px;padding:4px 9px;color:#fff;font:800 13px ui-monospace,monospace;white-space:nowrap}
-.ukraineEventIcon.old{opacity:.8}
-.ukraineEventIcon.old .tag{display:none}
+.ukraineEventIcon.old{opacity:.85}
+.ukraineEventIcon.old .tag{font-size:11px;padding:3px 7px;opacity:.9}
+.ukraineEventIcon.future{opacity:.38}
+.ukraineEventIcon.future .ring{animation:none;opacity:.4}
+.ukraineEventIcon.current .tag{font-size:14px}
 @media(max-width:760px){
   #ukraineTimeline{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));padding:10px;max-height:52dvh;overflow:hidden;display:flex;flex-direction:column}
   #ukraineTlHead{flex-wrap:wrap;gap:8px;font-size:12px}
