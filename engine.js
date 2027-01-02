@@ -652,10 +652,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-ukraine-map-v8';
+    css.href='vendor/leaflet.css?v=20270102-working-v9';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-ukraine-map-v8';
+    js.src='vendor/leaflet.js?v=20270102-working-v9';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -730,8 +730,9 @@ function stepTimeline(events,t0,t1,scrubId,dir,stop,setTime,getMap,zoom){
   const cur=t0+(t1-t0)*($(scrubId).value/1000);
   const times=[...new Set(events.map(ev=>Date.parse(ev.date)))].sort((a,b)=>a-b);
   let target;
-  if(dir>0) target=times.find(t=>t>cur+1000) ?? times[0];
-  else target=[...times].reverse().find(t=>t<cur-1000) ?? times[times.length-1];
+  const eps=(t1-t0)/1000+1000; /* scrub rounds to 1/1000 steps; without this, prev lands back on the same event */
+  if(dir>0) target=times.find(t=>t>cur+eps) ?? times[0];
+  else target=[...times].reverse().find(t=>t<cur-eps) ?? times[times.length-1];
   setTime((target-t0)/(t1-t0));
   const ev=[...events].reverse().find(x=>Date.parse(x.date)===target);
   const map=getMap && getMap();
@@ -880,7 +881,7 @@ async function openIranMap(){
       L.geoJSON(f,{style:{color:'#00f0ff',weight:2,opacity:.85,fillColor:'#00f0ff',fillOpacity:0.04}}).addTo(iranMap);
     });
     [['🇮🇱 Israel',31.2,35.0],['🇮🇶 Iraq',33.2,44.4],['Saudi Arabia',24.6,45.1],['UAE',24.2,54.3],['Qatar',25.3,51.2],['Kuwait',29.3,47.5],['Oman',21.5,57.0]].forEach(([label,lat,lng])=>{
-      L.marker([lat,lng],{interactive:false,icon:L.divIcon({className:'regionLabel',iconSize:[150,24],iconAnchor:[75,12],html:`<span>${label}</span>`})}).addTo(iranMap);
+      L.marker([lat,lng],{interactive:false,pane:'sudanMarkerPane',icon:L.divIcon({className:'regionLabel',iconSize:[150,24],iconAnchor:[75,12],html:`<span>${label}</span>`})}).addTo(iranMap);
     });
     /* Strait of Hormuz: always labeled, key chokepoint. */
     L.circle([26.56,56.25],{radius:65000,color:'#ff2d2d',weight:2,fillColor:'#ff2d2d',fillOpacity:.12}).addTo(iranMap);
@@ -1025,7 +1026,7 @@ const SUDAN_EVENTS=[
  {date:'2026-01-01',lat:13.18,lng:30.22,icon:'🛡️',city:'El-Obeid',label:'2026: heaviest fighting moves to Kordofan and Blue Nile; RSF pushes toward El-Obeid',src:SUDAN_SRC_CFR,srcName:'CFR'},
  {date:'2026-12-27',lat:12.97,lng:36.16,icon:'💥',city:'Gallabat / Gedaref',label:'Clashes on the Ethiopia border — Sudan calls Ethiopia an “aggressor state”; Ethiopia denies it. Thousands flee, crossing closed',src:SUDAN_SRC_CFR,srcName:'CFR'}
 ];
-const sudanT0=Date.parse(SUDAN_EVENTS[0].date), sudanT1=Date.parse('2026-12-30');
+const sudanT0=Date.parse(SUDAN_EVENTS[0].date), sudanT1=Date.parse(SUDAN_EVENTS[SUDAN_EVENTS.length-1].date) /* ends on last event 2026-12-27 Gallabat/Gedaref */;
 /* Schematic control regions (approx. shapes for reading the phases,
    labelled as approximate in the legend — not surveyed frontlines). */
 const SUDAN_REGIONS={
@@ -1084,36 +1085,44 @@ async function openSudanMap(){
   $('sudanMapWrap').hidden=false; syncDetailMapHint();
   if(!sudanMap){
     const bounds=L.latLngBounds([8.0,20.0],[23.5,40.0]); /* Sudan fills the frame, neighbors at edges */
-    sudanMap=L.map('sudanMap',{zoomControl:true,zoomSnap:.25,minZoom:5,maxZoom:15,});
+    sudanMap=L.map('sudanMap',{zoomControl:true,zoomSnap:.25,minZoom:4,maxZoom:15,maxBounds:bounds.pad(1.2),maxBoundsViscosity:0.85});
+    /* Own panes above the tiles so control zones and event markers can
+       never end up under the tile layer. Framing note: with minZoom 5
+       and tight/no maxBounds the centre was clamped, the fitBounds
+       bottom padding for the timeline card was defeated, and
+       markers/zones sat behind the card / off-frame on Bo's screens. */
+    sudanMap.createPane('sudanControlPane'); sudanMap.getPane('sudanControlPane').style.zIndex=650;
+    sudanMap.createPane('sudanMarkerPane'); sudanMap.getPane('sudanMarkerPane').style.zIndex=700;
+    const sudanRenderer=L.svg({pane:'sudanControlPane',padding:0.5});
     const sudanTiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(sudanMap);
     let sudanTileErr=0; sudanTiles.on('tileerror',()=>{ if(++sudanTileErr===3){ sudanMap.removeLayer(sudanTiles);
       L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(sudanMap); } });
     ['Egypt','Libya','Chad','Central African Republic','S. Sudan','Ethiopia','Eritrea'].forEach(name=>{
       const f=countries.find(x=>countryName(x)===name); if(!f) return;
-      L.geoJSON(f,{style:{color:'#7df9ff',weight:2.5,opacity:.95,fillColor:'#00f0ff',fillOpacity:0.05}}).addTo(sudanMap);
+      L.geoJSON(f,{renderer:sudanRenderer,interactive:false,style:{color:'#7df9ff',weight:2.5,opacity:.95,fillColor:'#00f0ff',fillOpacity:0.05}}).addTo(sudanMap);
     });
     [['🇪🇬 Egypt',26.8,30.8],['🇹🇩 Chad — Khartoum accuses it of backing RSF; Chad denies',15.0,18.7],['🇪🇹 Ethiopia — “aggressor state” claim, denied',9.1,40.5],['🇪🇷 Eritrea',15.3,38.9],['South Sudan',7.9,30.0]].forEach(([label,lat,lng])=>{
-      L.marker([lat,lng],{interactive:false,icon:L.divIcon({className:'regionLabel',iconSize:[320,24],iconAnchor:[160,12],html:`<span>${label}</span>`})}).addTo(sudanMap);
+      L.marker([lat,lng],{interactive:false,pane:'sudanMarkerPane',icon:L.divIcon({className:'regionLabel',iconSize:[320,24],iconAnchor:[160,12],html:`<span>${label}</span>`})}).addTo(sudanMap);
     });
     const sudan=countries.find(f=>countryName(f)==='Sudan');
-    if(sudan) L.geoJSON(sudan,{style:{color:'#ffd700',weight:5,opacity:1,fillColor:'#ffd700',fillOpacity:0.08}}).addTo(sudanMap);
+    if(sudan) L.geoJSON(sudan,{renderer:sudanRenderer,interactive:false,style:{color:'#ffd700',weight:5,opacity:1,fillColor:'#ffd700',fillOpacity:0.08}}).addTo(sudanMap);
     for(const [name,coords] of Object.entries(SUDAN_REGIONS))
-      sudanControlLayers[name]=L.polygon(coords,{interactive:false,className:'sudanControl'}).addTo(sudanMap);
+      sudanControlLayers[name]=L.polygon(coords,{renderer:sudanRenderer,interactive:false,className:'sudanControl',fill:true,stroke:true}).addTo(sudanMap);
     [['🔴 RSF',13.6,24.8,'rsfZoneLabel'],['🔵 ARMY',16.8,35.8,'safZoneLabel']].forEach(([label,lat,lng,cls])=>{
-      L.marker([lat,lng],{interactive:false,zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[180,40],iconAnchor:[90,20],html:`<span>${label}</span>`})}).addTo(sudanMap);
+      L.marker([lat,lng],{interactive:false,pane:'sudanMarkerPane',zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[180,40],iconAnchor:[90,20],html:`<span>${label}</span>`})}).addTo(sudanMap);
     });
     sudanMarkers=SUDAN_EVENTS.map(ev=>{
       const icon=L.divIcon({className:'sudanEventIcon',iconSize:[170,84],iconAnchor:[85,72],
         html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
-      return L.marker([ev.lat,ev.lng],{icon,interactive:false,zIndexOffset:1000}).addTo(sudanMap);
+      return L.marker([ev.lat,ev.lng],{icon,interactive:false,pane:'sudanMarkerPane',zIndexOffset:1000}).addTo(sudanMap);
     });
     $('sudanTicks').innerHTML=SUDAN_EVENTS.map(ev=>
       `<i style="left:${((Date.parse(ev.date)-sudanT0)/(sudanT1-sudanT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
     $('sudanScrub').addEventListener('input',ev=>{ sudanStop(); sudanSetTime(ev.target.value/1000); });
     wireTimelineArrows('sudan',SUDAN_EVENTS,sudanT0,sudanT1,sudanStop,sudanSetTime,()=>sudanMap,6);
     $('sudanPlay').onclick=()=>sudanTogglePlay();
-    sudanMap.on('zoomend',()=>{ if(sudanMap.getZoom()<=4) closeSudanMap(); });
+    sudanMap.on('zoomend',()=>{ if(sudanMap.getZoom()<=3.75) closeSudanMap(); });
   }
   /* Every open restarts visibly: Sudan fills frame, timeline from 2023 */
   sudanStop(); $('sudanScrub').value=0; sudanSetTime(0);
@@ -1219,17 +1228,17 @@ async function openUkraineMap(){
       L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(ukraineMap); } });
     ['Russia','Belarus','Poland','Slovakia','Hungary','Romania','Moldova'].forEach(name=>{
       const f=countries.find(x=>countryName(x)===name); if(!f) return;
-      L.geoJSON(f,{style:{color:'#7df9ff',weight:2.5,opacity:.95,fillColor:'#00f0ff',fillOpacity:0.05}}).addTo(ukraineMap);
+      L.geoJSON(f,{renderer:sudanRenderer,interactive:false,style:{color:'#7df9ff',weight:2.5,opacity:.95,fillColor:'#00f0ff',fillOpacity:0.05}}).addTo(ukraineMap);
     });
     [['🇷🇺 Russia',53.5,38.5],['🇧🇾 Belarus',53.7,28.0],['🇵🇱 Poland',52.2,20.5],['Black Sea',43.2,34.5],['Crimea',45.3,34.4]].forEach(([label,lat,lng])=>{
-      L.marker([lat,lng],{interactive:false,icon:L.divIcon({className:'regionLabel',iconSize:[220,24],iconAnchor:[110,12],html:`<span>${label}</span>`})}).addTo(ukraineMap);
+      L.marker([lat,lng],{interactive:false,pane:'sudanMarkerPane',icon:L.divIcon({className:'regionLabel',iconSize:[220,24],iconAnchor:[110,12],html:`<span>${label}</span>`})}).addTo(ukraineMap);
     });
     const ukraine=countries.find(f=>countryName(f)==='Ukraine');
     if(ukraine) L.geoJSON(ukraine,{style:{color:'#ffd700',weight:5,opacity:1,fillColor:'#ffd700',fillOpacity:0.08}}).addTo(ukraineMap);
     for(const [name,coords] of Object.entries(UKRAINE_REGIONS))
       ukraineControlLayers[name]=L.polygon(coords,{interactive:false}).addTo(ukraineMap);
     [['🔴 RUSSIA-HELD',48.4,38.6,'rsfZoneLabel'],['🔵 UKRAINE',49.6,27.5,'safZoneLabel']].forEach(([label,lat,lng,cls])=>{
-      L.marker([lat,lng],{interactive:false,zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[260,40],iconAnchor:[130,20],html:`<span>${label}</span>`})}).addTo(ukraineMap);
+      L.marker([lat,lng],{interactive:false,pane:'sudanMarkerPane',zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[260,40],iconAnchor:[130,20],html:`<span>${label}</span>`})}).addTo(ukraineMap);
     });
     ukraineMarkers=UKRAINE_EVENTS.map(ev=>{
       const icon=L.divIcon({className:'ukraineEventIcon',iconSize:[170,84],iconAnchor:[85,72],
@@ -1526,7 +1535,7 @@ function wakeUI(){
 
 function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-ukraine-map-v8&r='+Date.now();
+  const bust='?v=20270102-working-v9&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
@@ -1596,7 +1605,7 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-ukraine-map-v8',
+  for(const url of ['vendor/countries-110m.json?v=20270102-working-v9',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
     try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }
