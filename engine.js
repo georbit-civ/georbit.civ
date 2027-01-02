@@ -651,10 +651,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-firefox-v4';
+    css.href='vendor/leaflet.css?v=20270102-webgl-v5';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-firefox-v4';
+    js.src='vendor/leaflet.js?v=20270102-webgl-v5';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -1363,17 +1363,23 @@ function wakeUI(){
 
 function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-firefox-v4&r='+Date.now();
+  const bust='?v=20270102-webgl-v5&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
 }
 async function init(){
   await ensureLibs();
-  globe = Globe()($('globe'))
+  const testCanvas=document.createElement('canvas');
+  const gl=testCanvas.getContext('webgl2')||testCanvas.getContext('webgl');
+  if(!gl) throw new Error('WebGL is off in this browser — enable hardware acceleration in Firefox Settings, or open Georbit in Chrome/Edge.');
+  const lose=gl.getExtension('WEBGL_lose_context'); if(lose) lose.loseContext();
+  globe = Globe({rendererConfig:{antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false}})($('globe'))
     .backgroundColor('rgba(0,0,0,0)')
     .showAtmosphere(true).atmosphereColor('#00c8ff').atmosphereAltitude(0.16)
     .globeImageUrl(null); /* no CDN texture: Firefox/VPN blocked it, polygons carry the globe */
+  try{ globe.renderer().setPixelRatio(1); }catch(_){}
+  window.addEventListener('pagehide',()=>{ try{ globe.renderer().dispose(); globe.renderer().forceContextLoss(); }catch(_){} },{once:true});
   const controls = globe.controls();
   controls.autoRotate = true; controls.autoRotateSpeed = 0.32;
   $('globe').addEventListener('pointerdown', () => { controls.autoRotate = false; wakeUI(); }, { passive:true });
@@ -1425,7 +1431,7 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-firefox-v4',
+  for(const url of ['vendor/countries-110m.json?v=20270102-webgl-v5',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
     try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }
@@ -1463,4 +1469,6 @@ async function init(){
     globe.width(window.innerWidth).height(window.innerHeight);
   });
 }
-init().catch(err => { $('question').textContent = 'Globe failed to load — '+(err&&err.message?err.message:err); console.error(err); });
+init().catch(err => { console.error(err);
+  $('question').innerHTML='Globe could not start in this browser. <button type="button" onclick="location.reload()">Retry</button><br><small>'+(err&&err.message?err.message:err)+'</small>';
+});
