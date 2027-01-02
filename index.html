@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GEORBIT — Orbital Influence Scanner</title>
-<link rel="stylesheet" href="style.css?v=20270102-timeline-arrows-v6">
-<script defer src="vendor/globe.gl.min.js?v=20270102-timeline-arrows-v6"></script>
-<script defer src="vendor/topojson-client.min.js?v=20270102-timeline-arrows-v6"></script>
-<script defer src="engine.js?v=20270102-timeline-arrows-v6"></script>
+<link rel="stylesheet" href="style.css?v=20270102-ukraine-v7">
+<script defer src="vendor/globe.gl.min.js?v=20270102-ukraine-v7"></script>
+<script defer src="vendor/topojson-client.min.js?v=20270102-ukraine-v7"></script>
+<script defer src="engine.js?v=20270102-ukraine-v7"></script>
 </head>
 <body>
 <div id="globe" aria-label="Interactive globe"></div>
@@ -53,6 +53,19 @@
     <div id="sudanTlControls"><button id="sudanPrev" class="tlStep" type="button" aria-label="Previous event">⏮</button><button id="sudanPlay" type="button" aria-label="Play timeline">▶</button><button id="sudanNext" class="tlStep" type="button" aria-label="Next event">⏭</button>
       <div id="sudanTrack"><input id="sudanScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><div id="sudanTicks"></div></div>
       <span id="sudanDate"></span></div>
+  </div>
+</section>
+<section id="ukraineMapWrap" hidden aria-label="Ukraine occupation timeline map">
+  <div id="ukraineMap"></div>
+  <div id="ukraineTimeline" class="glass">
+    <div id="ukraineTlHead"><strong>🇺🇦 UKRAINE — what is occupied, and since when?</strong><button id="ukraineMapClose" type="button">← Back to globe</button></div>
+    <div id="ukraineSnapshotLabel"></div>
+    <div id="ukraineLegend"><span><i class="uaSwatch"></i>Ukraine controls</span><span><i class="occ2014Swatch"></i>Occupied / outside Kyiv control since 2014</span><span><i class="occ2022Swatch"></i>Occupied since 2022</span><span><i class="contestedSwatch"></i>Contested / sources disagree</span><span>Gold line = whole legal Ukraine, including Crimea (approx. shapes)</span></div>
+    <div id="ukraineTlControls"><button id="ukrainePrev" class="tlStep" type="button" aria-label="Previous snapshot">⏮</button><button id="ukrainePlay" type="button" aria-label="Play timeline">▶</button>
+      <div id="ukraineTrack"><input id="ukraineScrub" type="range" min="0" max="11" step="1" value="11" aria-label="Choose date snapshot"><div id="ukraineTicks"></div><div id="ukraineStepNote">each step = one dated snapshot</div></div>
+      <button id="ukraineNext" class="tlStep" type="button" aria-label="Next snapshot">⏭</button><span id="ukraineDate"></span></div>
+    <p id="ukraineClaim"></p>
+    <p id="ukraineSource"></p>
   </div>
 </section>
 <header id="hudTop" class="glass ui">

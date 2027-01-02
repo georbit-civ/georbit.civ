@@ -374,3 +374,61 @@ body.detail-map-open #historyMenu{display:none !important}
   .rsfZoneLabel span,.safZoneLabel span{font-size:16px;padding:5px 12px}
   .sudanEventIcon .tag{font-size:12px}
 }
+
+/* Ukraine occupation timeline map: gold legal border always whole
+   Ukraine incl. Crimea; hatch = since 2014, solid red = since 2022. */
+#ukraineMapWrap{position:fixed;inset:0;z-index:5;background:#010308}
+#ukraineMapWrap[hidden]{display:none}
+#ukraineMap{position:absolute;inset:0;background:#07304a}
+#ukraineMap .leaflet-tile{filter:invert(1) hue-rotate(180deg) saturate(.9) brightness(1.55) contrast(1.05)}
+#ukraineMap .leaflet-overlay-pane{z-index:650}
+#ukraineMap .leaflet-marker-pane{z-index:700}
+#ukraineTimeline{position:absolute;left:14px;right:14px;bottom:14px;z-index:600;padding:10px 14px;color:#fff}
+#ukraineTlHead{display:flex;gap:14px;align-items:center;justify-content:space-between;font-size:13px}
+#ukraineTlHead strong{color:var(--gold);letter-spacing:1px}
+#ukraineMapClose{white-space:nowrap;border-color:var(--gold);color:#fff7cc;min-height:44px}
+#ukraineSnapshotLabel{margin-top:7px;font-size:15px;font-weight:700;line-height:1.4;color:#fff}
+#ukraineSnapshotLabel .ukrNote{display:block;font-size:13px;font-weight:400;color:#cfefff;margin-top:2px}
+#ukraineLegend{display:flex;gap:8px 14px;flex-wrap:wrap;margin-top:7px;font-size:12px;color:#cfefff;line-height:1.35}
+#ukraineLegend i{display:inline-block;width:20px;height:13px;margin-right:5px;border-radius:2px;vertical-align:-2px}
+.uaSwatch{background:rgba(11,79,124,.85);border:2px solid #ffd700}
+.occ2014Swatch{background:repeating-linear-gradient(45deg,#7f1d1d 0 5px,#ef4444 5px 9px);border:1px solid #ff5a5a}
+.occ2022Swatch{background:rgba(220,38,38,.78);border:1px solid #fca5a5}
+.contestedSwatch{background:rgba(250,204,21,.35);border:2px dashed #fde047}
+#ukraineTlControls{display:flex;gap:12px;align-items:center;margin-top:8px}
+#ukrainePlay{font-size:18px;min-width:46px;min-height:46px;border-color:#ff2d2d;color:#fff}
+#ukraineTrack{position:relative;flex:1}
+#ukraineScrub{width:100%;accent-color:#ffd700;margin:6px 0 0}
+#ukraineTicks{position:relative;height:10px;pointer-events:none}
+#ukraineTicks i{position:absolute;top:0;width:3px;height:10px;background:#ff2d2d;box-shadow:0 0 6px #ff2d2d;transform:translateX(-50%)}
+#ukraineStepNote{font-size:11px;color:#9fc6da;text-align:center}
+#ukraineDate{font:800 15px ui-monospace,monospace;color:#ffd700;white-space:nowrap}
+#ukraineClaim{font-size:12.5px;line-height:1.45;color:#fff7cc;margin:8px 0 0;border-left:3px solid var(--gold);padding-left:8px}
+#ukraineSource{font-size:12px;line-height:1.45;color:#dbeafe;margin:8px 0 0}
+#ukraineSource a{color:#7dd3fc}
+.ukraineCityLabel{background:transparent;border:none;pointer-events:none}
+.ukraineCityLabel .ukraineCityHalo{position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;box-sizing:border-box}
+.ukraineCityLabel .ukraineCityHalo.ua{background:rgba(0,91,187,.42);border:2px solid rgba(125,211,252,.95);box-shadow:0 0 0 3px rgba(2,6,23,.55),0 0 14px rgba(0,145,255,.55)}
+.ukraineCityLabel .ukraineCityHalo.occ{background:rgba(3,12,24,.28);border:2px solid rgba(255,255,255,.35)}
+.ukraineCityLabel .ukraineCityDot{position:absolute;left:16px;top:16px;width:12px;height:12px;border-radius:50%;box-sizing:border-box;background:#fff}
+.ukraineCityLabel .ukraineCityDot.ua{border:3px solid #005bbb}
+.ukraineCityLabel .ukraineCityDot.occ{border:3px solid #020617}
+.ukraineCityLabel .ukraineCityName{position:absolute;left:40px;top:9px;display:inline-block;border-radius:999px;padding:2px 8px;color:#fff;font:800 12px ui-monospace,monospace;white-space:nowrap}
+.ukraineCityLabel .ukraineCityName.ua{background:rgba(0,63,127,.94);border:1.5px solid #7dd3fc}
+.ukraineCityLabel .ukraineCityName.occ{background:rgba(3,12,24,.82);border:1px solid rgba(255,255,255,.65)}
+.ukraineZoneLabel{background:transparent;border:none;text-align:center;pointer-events:none}
+.ukraineZoneLabel span{display:inline-block;background:rgba(60,0,0,.85);border:2px solid #ff5a5a;border-radius:999px;padding:3px 10px;color:#fff;font:900 13px ui-monospace,monospace;letter-spacing:1px;white-space:nowrap}
+@media(max-width:760px){
+  #ukraineTimeline{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));padding:10px;max-height:52dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #ukraineTlHead{flex-wrap:wrap;gap:8px;font-size:12px}
+  #ukraineSnapshotLabel{font-size:14px}
+  #ukraineLegend{font-size:11.5px;gap:6px 10px}
+  #ukrainePlay{min-width:56px;min-height:56px;font-size:22px;border-radius:12px;touch-action:manipulation}
+  #ukraineScrub{height:44px;margin:0;touch-action:pan-x}
+  #ukraineScrub::-webkit-slider-thumb{width:30px;height:30px}
+  #ukraineDate{font-size:13px}
+  #ukraineClaim{font-size:11.5px}
+  #ukraineSource{font-size:11.5px}
+  .ukraineCityLabel .ukraineCityName{font-size:11px;padding:2px 6px}
+  .ukraineZoneLabel span{font-size:11px;padding:2px 7px}
+}
