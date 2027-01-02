@@ -651,10 +651,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-webgl-v5';
+    css.href='vendor/leaflet.css?v=20270102-timeline-arrows-v6';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-webgl-v5';
+    js.src='vendor/leaflet.js?v=20270102-timeline-arrows-v6';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -720,6 +720,28 @@ const IRAQ_EVENTS=[
  {date:'2017-12-09',lat:33.31,lng:44.36,icon:'💥',city:'Baghdad',label:'Iraq declares ISIS defeated in Iraq',src:IRAQ_SRC2,srcName:'CNN'},
  {date:'2020-01-03',lat:33.26,lng:44.23,icon:'🚀',city:'Baghdad',label:'US drone attack kills Qasem Soleimani',src:IRAQ_SRC2,srcName:'CNN'}
 ];
+
+/* Timeline arrows (Bo, 2 Jan 2027): jump event to event without play.
+   Play stays; arrows stop playback and land exactly on prev/next event,
+   wrapping at the ends, and centre the map on that event. */
+function stepTimeline(events,t0,t1,scrubId,dir,stop,setTime,getMap,zoom){
+  stop();
+  const cur=t0+(t1-t0)*($(scrubId).value/1000);
+  const times=[...new Set(events.map(ev=>Date.parse(ev.date)))].sort((a,b)=>a-b);
+  let target;
+  if(dir>0) target=times.find(t=>t>cur+1000) ?? times[0];
+  else target=[...times].reverse().find(t=>t<cur-1000) ?? times[times.length-1];
+  setTime((target-t0)/(t1-t0));
+  const ev=[...events].reverse().find(x=>Date.parse(x.date)===target);
+  const map=getMap && getMap();
+  if(map && ev) map.setView([ev.lat,ev.lng],Math.max(map.getZoom(),zoom||7),{animate:true});
+}
+function wireTimelineArrows(name,events,t0,t1,stop,setTime,getMap,zoom){
+  const prev=$(name+'Prev'), next=$(name+'Next');
+  if(prev) prev.onclick=()=>stepTimeline(events,t0,t1,name+'Scrub',-1,stop,setTime,getMap,zoom);
+  if(next) next.onclick=()=>stepTimeline(events,t0,t1,name+'Scrub',1,stop,setTime,getMap,zoom);
+}
+
 const iraqT0=Date.parse(IRAQ_EVENTS[0].date), iraqT1=Date.parse(IRAQ_EVENTS[IRAQ_EVENTS.length-1].date);
 function iraqSetTime(frac){
   const t=iraqT0+(iraqT1-iraqT0)*frac;
@@ -761,6 +783,7 @@ async function openIraqMap(){
     $('iraqTicks').innerHTML=IRAQ_EVENTS.map(e=>
       `<i style="left:${((Date.parse(e.date)-iraqT0)/(iraqT1-iraqT0)*100).toFixed(2)}%" title="${e.date} ${e.city}"></i>`).join('');
     $('iraqScrub').addEventListener('input',ev=>{ iraqStop(); iraqSetTime(ev.target.value/1000); });
+    wireTimelineArrows('iraq',IRAQ_EVENTS,iraqT0,iraqT1,iraqStop,iraqSetTime,()=>iraqMap,7);
     $('iraqPlay').onclick=()=>{
       if(iraqPlaying){ iraqStop(); return; }
       iraqPlaying=true; $('iraqPlay').textContent='⏸';
@@ -873,6 +896,7 @@ async function openIranMap(){
     $('iranTicks').innerHTML=IRAN_EVENTS.map(ev=>
       `<i style="left:${((Date.parse(ev.date)-iranT0)/(iranT1-iranT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
     $('iranScrub').addEventListener('input',ev=>{ iranStop(); iranSetTime(ev.target.value/1000); });
+    wireTimelineArrows('iran',IRAN_EVENTS,iranT0,iranT1,iranStop,iranSetTime,()=>iranMap,6);
     $('iranPlay').onclick=()=>{
       if(iranPlaying){ iranStop(); return; }
       iranPlaying=true; $('iranPlay').textContent='⏸';
@@ -960,6 +984,7 @@ async function openIsraelMap(){
     $('israelTicks').innerHTML=ISRAEL_EVENTS.map(ev=>
       `<i style="left:${((Date.parse(ev.date)-israelT0)/(israelT1-israelT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
     $('israelScrub').addEventListener('input',ev=>{ israelStop(); israelSetTime(ev.target.value/1000); });
+    wireTimelineArrows('israel',ISRAEL_EVENTS,israelT0,israelT1,israelStop,israelSetTime,()=>israelMap,8);
     $('israelPlay').onclick=()=>{
       if(israelPlaying){ israelStop(); return; }
       israelPlaying=true; $('israelPlay').textContent='⏸';
@@ -1044,7 +1069,7 @@ function sudanTogglePlay(){
   sudanTimer=setInterval(()=>{
     const now=performance.now(), dt=(now-last)/1000; last=now;
     if(now<holdUntil) return;
-    frac+=dt/16; /* full story in 16s, timestamp-based so Firefox throttling cannot stall it */
+    frac+=dt/12; /* full story in 12s, timestamp-based so Firefox throttling cannot stall it */
     if(frac>=1){ frac=1; sudanSetTime(1); holdUntil=now+1800; frac=0; return; } /* hold end, then loop */
     sudanSetTime(frac);
   },50);
@@ -1085,12 +1110,15 @@ async function openSudanMap(){
     $('sudanTicks').innerHTML=SUDAN_EVENTS.map(ev=>
       `<i style="left:${((Date.parse(ev.date)-sudanT0)/(sudanT1-sudanT0)*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
     $('sudanScrub').addEventListener('input',ev=>{ sudanStop(); sudanSetTime(ev.target.value/1000); });
+    wireTimelineArrows('sudan',SUDAN_EVENTS,sudanT0,sudanT1,sudanStop,sudanSetTime,()=>sudanMap,6);
     $('sudanPlay').onclick=()=>sudanTogglePlay();
     sudanMap.on('zoomend',()=>{ if(sudanMap.getZoom()<=4) closeSudanMap(); });
   }
   /* Every open restarts visibly: Sudan fills frame, timeline from 2023 */
   sudanStop(); $('sudanScrub').value=0; sudanSetTime(0);
-  const sudanView=()=>{ sudanMap.invalidateSize(); sudanMap.fitBounds([[9.5,21.5],[22.5,38.8]],{animate:false,padding:[10,10]}); };
+  const sudanView=()=>{ sudanMap.invalidateSize();
+    const bar=$('sudanTimeline').getBoundingClientRect().height||0;
+    sudanMap.fitBounds([[9.5,21.5],[22.5,38.8]],{animate:false,paddingTopLeft:[10,10],paddingBottomRight:[10,bar+16]}); };
   sudanView(); setTimeout(sudanView,80); setTimeout(sudanView,450);
   setTimeout(()=>{ if(sudanMapOpen && !sudanPlaying) sudanTogglePlay(); },500);
   wakeUI();
@@ -1363,7 +1391,7 @@ function wakeUI(){
 
 function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-webgl-v5&r='+Date.now();
+  const bust='?v=20270102-timeline-arrows-v6&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
@@ -1431,7 +1459,7 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-webgl-v5',
+  for(const url of ['vendor/countries-110m.json?v=20270102-timeline-arrows-v6',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
     try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }

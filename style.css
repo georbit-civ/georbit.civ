@@ -353,3 +353,24 @@ body.detail-map-open #historyMenu{display:none !important}
   #sudanScrub{height:44px;margin:0}
   #sudanMapClose{min-height:44px}
 }
+
+/* Timeline prev/next arrows (Bo, 2 Jan 2027): play stays, arrows jump
+   event to event. Big touch targets, controls never pushed off-screen. */
+.tlStep{font-size:18px;min-width:46px;min-height:46px;border-color:var(--gold);color:#fff7cc;touch-action:manipulation;flex:none}
+.tlStep:active{background:rgba(255,215,0,.3)}
+@media(max-width:760px){
+  .tlStep{min-width:52px;min-height:56px;font-size:20px;border-radius:12px}
+  #iraqTlControls,#iranTlControls,#israelTlControls,#sudanTlControls{gap:7px}
+  #iraqPlay,#iranPlay,#israelPlay,#sudanPlay{min-width:52px;flex:none}
+  #iraqDate,#iranDate,#israelDate,#sudanDate{font-size:11px}
+  /* Sudan mobile fix: legend text pushed play/scrub/date below the
+     scroll fold, so nothing visibly moved. Compact legend, capped
+     label, controls always visible in the bar. */
+  #sudanTimeline{max-height:52dvh;overflow:hidden;display:flex;flex-direction:column}
+  #sudanLegend{gap:10px;font-size:11px;margin-top:5px;flex:none}
+  #sudanLegend span:last-child{display:none}
+  #sudanEventLabel{max-height:16dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #sudanTlControls{flex:none;margin-top:8px}
+  .rsfZoneLabel span,.safZoneLabel span{font-size:16px;padding:5px 12px}
+  .sudanEventIcon .tag{font-size:12px}
+}
