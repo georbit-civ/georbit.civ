@@ -381,10 +381,11 @@ let iranMap = null, iranMapOpen = false, iranMarkers = [], iranTimer = null, ira
 let israelMap = null, israelMapOpen = false, israelMarkers = [], israelTimer = null, israelPlaying = false;
 let sudanMap = null, sudanMapOpen = false, sudanMarkers = [], sudanTimer = null, sudanPlaying = false, sudanControlLayers = {};
 let ukraineMap = null, ukraineMapOpen = false, ukraineTimer = null, ukrainePlaying = false, ukraineRenderer = null, ukraineLegalLayer = null, ukraineGoldLayer = null;
+let russiaMap = null, russiaMapOpen = false, russiaMarkers = [], russiaTimer = null, russiaPlaying = false;
 let ukraineOldLayers = [], ukraineOccLayers = [], ukraineContLayers = [], ukraineFlashLayers = [];
 let lastPolyClick = { name:null, time:0 };
 let currentView = 'global'; /* Iraq timeline lives under History only (Bo, 29 Dec 2026) */
-function syncDetailMapHint(){ const open=cubaMapOpen || iraqMapOpen || iranMapOpen || israelMapOpen || sudanMapOpen || ukraineMapOpen; document.body.classList.toggle('detail-map-open', open); if(!open && typeof resetTimelineBars==='function') resetTimelineBars(); }
+function syncDetailMapHint(){ const open=cubaMapOpen || iraqMapOpen || iranMapOpen || israelMapOpen || sudanMapOpen || ukraineMapOpen || russiaMapOpen; document.body.classList.toggle('detail-map-open', open); if(!open && typeof resetTimelineBars==='function') resetTimelineBars(); }
 
 function countryName(f){ return f.properties?.ADMIN || f.properties?.name || f.properties?.NAME || ''; }
 function iso2(f){ const c = f.properties?.ISO_A2; return (c && c !== '-99') ? c.toLowerCase() : null; }
@@ -1413,6 +1414,126 @@ function maybeUkraineMap(){
   else if(ukraineMapOpen && focusId!=='ukraine') closeUkraineMap();
 }
 
+
+/* Russia detailed map (Bo, 2 Jan 2027, TEST site first): Ukrainian
+   drone/missile/sea-drone attacks inside Russia and on Russian forces
+   in Crimea/Black Sea -- refineries, air bases, Crimean bridge, Moskva.
+   City-level points; disputed claims say who claims what. Event-paced
+   timeline like Ukraine so there is no long empty walk. */
+const RU_SRC_ATTACKS='https://en.wikipedia.org/wiki/Attacks_in_Russia_during_the_Russo-Ukrainian_War';
+const RU_SRC_MOSKVA='https://en.wikipedia.org/wiki/Sinking_of_Moskva';
+const RU_SRC_ENGELS='https://www.digbycourier.ca/russian-base-bombed-after-deep-penetration-by-ukrainian-drone/';
+const RU_SRC_PSKOV='https://www.marinecorpstimes.com/news/your-marine-corps/2023/08/30/russia-says-ukraine-drone-attack-reaches-deep-into-its-territory/';
+const RU_SRC_SEV='https://www.osw.waw.pl/en/publikacje/analyses/2023-09-15/ukraine-attacks-black-sea-fleet-day-568-war';
+const RU_SRC_REFINERY='https://www.oxfordenergy.org/wpcms/wp-content/uploads/2024/04/Russian-Oil-Refining-in-the-Crosshairs.pdf';
+const RU_SRC_RYAZAN='https://www.mtdesk.co/app/blog/detail/Forex-trading-idea/2024-03-13-blog-10852-Ukrainian-drones-damage-Russian-oil-refineries-in-second-day-of-attacks';
+const RU_SRC_SPIDER='https://en.wikipedia.org/wiki/May_2025_mass_attack_on_Russian_air_bases';
+const RU_SRC_2026='https://intelmap.io/en/analysis/refinery-strikes-satellite-images';
+const RU_SRC_2026B='https://orteliana.com/articles/russian-refinery-attacks-satellite-heat/';
+const RUSSIA_EVENTS=[
+ {date:'2022-04-01',lat:50.60,lng:36.58,icon:'✈',city:'Belgorod',label:'Russia says Ukrainian helicopters set a fuel depot on fire — first reported Ukrainian air attack inside Russia',src:RU_SRC_ATTACKS,srcName:'Attacks timeline'},
+ {date:'2022-04-14',lat:45.20,lng:32.80,icon:'🚀',city:'Moskva · Black Sea',label:'Cruiser Moskva, flagship of the Black Sea Fleet, sinks after Ukraine says two Neptune missiles hit it',src:RU_SRC_MOSKVA,srcName:'Moskva'},
+ {date:'2022-08-09',lat:45.09,lng:33.59,icon:'💥',city:'Saky air base · Crimea',label:'Explosions wreck Russian warplanes at Saky air base in annexed Crimea',src:RU_SRC_ATTACKS,srcName:'Attacks timeline'},
+ {date:'2022-10-08',lat:45.31,lng:36.51,icon:'💥',city:'Crimean bridge',label:'Explosion breaks the road and rail bridge from Russia to Crimea',src:RU_SRC_ATTACKS,srcName:'Attacks timeline'},
+ {date:'2022-10-29',lat:44.62,lng:33.52,icon:'🌊',city:'Sevastopol',label:'Sea and air drones attack the Black Sea Fleet in Sevastopol harbour',src:RU_SRC_ATTACKS,srcName:'Attacks timeline'},
+ {date:'2022-12-05',lat:51.48,lng:46.21,icon:'✈',city:'Engels air base',label:'Drones reach Engels strategic bomber base deep inside Russia — Dyagilevo hit the same day',src:RU_SRC_ENGELS,srcName:'Reuters'},
+ {date:'2023-07-17',lat:45.31,lng:36.51,icon:'🌊',city:'Crimean bridge',label:'Sea drones hit the Crimean bridge again, road spans damaged',src:RU_SRC_ATTACKS,srcName:'Attacks timeline'},
+ {date:'2023-08-04',lat:44.72,lng:37.77,icon:'🌊',city:'Novorossiysk',label:'Sea drone reaches Novorossiysk port and holes the landing ship Olenegorsky Gornyak',src:RU_SRC_ATTACKS,srcName:'Attacks timeline'},
+ {date:'2023-08-30',lat:57.78,lng:28.40,icon:'✈',city:'Pskov air base',label:'Drone wave destroys and damages Il-76 transport planes near the Estonian border',src:RU_SRC_PSKOV,srcName:'AP'},
+ {date:'2023-09-13',lat:44.62,lng:33.52,icon:'🚀',city:'Sevastopol dry dock',label:'Cruise missiles seriously damage landing ship Minsk and submarine Rostov-on-Don in dry dock',src:RU_SRC_SEV,srcName:'OSW'},
+ {date:'2024-01-21',lat:59.66,lng:28.43,icon:'🔥',city:'Ust-Luga terminal',label:'Drone fire halts the Ust-Luga gas terminal on the Baltic — refinery campaign begins',src:RU_SRC_REFINERY,srcName:'Oxford Energy'},
+ {date:'2024-01-25',lat:44.10,lng:39.07,icon:'🔥',city:'Tuapse refinery',label:'Drone attack damages the Tuapse refinery on the Black Sea, plant stops',src:RU_SRC_REFINERY,srcName:'Oxford Energy'},
+ {date:'2024-03-13',lat:54.63,lng:39.74,icon:'🔥',city:'Ryazan refinery',label:'Drones set Rosneft’s Ryazan refinery on fire; two refining units shut down',src:RU_SRC_RYAZAN,srcName:'Reuters'},
+ {date:'2024-04-02',lat:55.86,lng:52.05,icon:'🔥',city:'Alabuga · Tatarstan',label:'Drones fly about 1,200 km to Tatarstan — Shahed drone plant zone and refinery attacked',src:RU_SRC_REFINERY,srcName:'Oxford Energy'},
+ {date:'2024-05-09',lat:53.36,lng:55.93,icon:'🔥',city:'Salavat refinery',label:'Drone reaches Salavat refinery about 1,500 km away in Bashkortostan',src:RU_SRC_ATTACKS,srcName:'Attacks timeline'},
+ {date:'2025-06-01',lat:52.92,lng:103.57,icon:'✈',city:'Belaya · Spiderweb',label:'Operation Spiderweb: truck-launched drones hit bombers at five air bases, as far as Siberia',src:RU_SRC_SPIDER,srcName:'Spiderweb'},
+ {date:'2026-06-18',lat:55.65,lng:37.79,icon:'🔥',city:'Moscow refinery',label:'Ukrainian drones set the Moscow refinery in Kapotnya on fire, as reported',src:RU_SRC_2026,srcName:'IntelMap'},
+ {date:'2026-12-17',lat:54.63,lng:39.74,icon:'🔥',city:'Ryazan refinery',label:'Ryazan refinery hit again in the late-2026 refinery campaign, most capacity reported idle',src:RU_SRC_2026B,srcName:'Refinery list'}
+];
+const russiaT0=Date.parse(RUSSIA_EVENTS[0].date), russiaT1=Date.parse('2026-12-31');
+const russiaSeg=RUSSIA_EVENTS.length;
+function russiaFracToTime(frac){
+  const x=Math.min(russiaSeg-0.0001,Math.max(0,frac*russiaSeg)), i=Math.floor(x), f=x-i;
+  const a=Date.parse(RUSSIA_EVENTS[i].date);
+  const b=i+1<russiaSeg?Date.parse(RUSSIA_EVENTS[i+1].date):russiaT1;
+  return a+(b-a)*f;
+}
+function russiaTimeToFrac(t){
+  if(t<=russiaT0) return 0; if(t>=russiaT1) return 1;
+  for(let i=0;i<russiaSeg;i++){
+    const a=Date.parse(RUSSIA_EVENTS[i].date);
+    const b=i+1<russiaSeg?Date.parse(RUSSIA_EVENTS[i+1].date):russiaT1;
+    if(t<b) return (i+(t-a)/(b-a))/russiaSeg;
+  }
+  return 1;
+}
+function russiaSetTime(frac){ tlSync('russia',frac);
+  const t=russiaFracToTime(frac);
+  let current=null;
+  RUSSIA_EVENTS.forEach((ev,i)=>{
+    const on=Date.parse(ev.date)<=t;
+    if(on) current=ev;
+    if(russiaMarkers[i]){ const el=russiaMarkers[i].getElement();
+      if(el){ el.style.display=''; el.classList.toggle('old', on && ev!==current);
+        el.classList.toggle('future', !on); el.classList.toggle('current', ev===current); } }
+  });
+  $('russiaDate').textContent=new Date(t).toISOString().slice(0,10);
+  $('russiaEventLabel').innerHTML=current
+    ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
+    : 'Press play — Ukrainian attacks inside Russia, from 2022.';
+  $('russiaScrub').value=Math.round(frac*TL_SCRUB_MAX);
+}
+function russiaTogglePlay(){ tlToggle('russia'); }
+function russiaStop(){ tlStop('russia'); russiaPlaying=false; clearInterval(russiaTimer); const b=$('russiaPlay'); if(b)b.textContent='▶'; }
+async function openRussiaMap(){
+  if(russiaMapOpen || focusId!=='russia' || customFocus) return;
+  russiaMapOpen=true;
+  try{ await loadCubaMapLib(); }catch(err){ russiaMapOpen=false; return; }
+  if(focusId!=='russia'){ russiaMapOpen=false; return; }
+  $('russiaMapWrap').hidden=false; syncDetailMapHint();
+  if(!russiaMap){
+    russiaMap=L.map('russiaMap',{center:[52,42],zoom:5,zoomControl:true,zoomSnap:.25,minZoom:3,maxZoom:15});
+    const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(russiaMap);
+    let tileErr=0; tiles.on('tileerror',()=>{ if(++tileErr===3){ russiaMap.removeLayer(tiles);
+      L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(russiaMap); } });
+    ['Ukraine','Belarus','Estonia','Latvia','Finland','Kazakhstan'].forEach(name=>{
+      const f=countries.find(x=>countryName(x)===name); if(!f) return;
+      L.geoJSON(f,{style:{color:'#7df9ff',weight:2.5,opacity:.95,fillColor:'#00f0ff',fillOpacity:0.05}}).addTo(russiaMap);
+    });
+    [['🇺🇦 Ukraine',49.0,31.5],['🇧🇾 Belarus',53.7,28.0],['Black Sea',43.2,34.5],['Crimea',45.3,34.4],['🇷🇺 RUSSIA',58.5,52.0]].forEach(([label,lat,lng])=>{
+      L.marker([lat,lng],{interactive:false,icon:L.divIcon({className:'regionLabel',iconSize:[220,24],iconAnchor:[110,12],html:`<span>${label}</span>`})}).addTo(russiaMap);
+    });
+    const russia=countries.find(f=>countryName(f)==='Russia');
+    if(russia){ L.geoJSON(russia,{style:{color:'#ffd700',weight:0,fillColor:'#ffd700',fillOpacity:0.07}}).addTo(russiaMap);
+      L.geoJSON(russia,{style:{color:'#ffd700',weight:4,opacity:1,fillColor:'#ffd700',fillOpacity:0}}).addTo(russiaMap); }
+    russiaMarkers=RUSSIA_EVENTS.map(ev=>{
+      const icon=L.divIcon({className:'russiaEventIcon',iconSize:[190,84],iconAnchor:[95,72],
+        html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
+      return L.marker([ev.lat,ev.lng],{icon,interactive:false,zIndexOffset:1000}).addTo(russiaMap);
+    });
+    $('russiaTicks').innerHTML=RUSSIA_EVENTS.map((ev,i)=>
+      `<i style="left:${(i/russiaSeg*100).toFixed(2)}%" title="${ev.date} ${ev.city}"></i>`).join('');
+    wireTimeline('russia',{events:RUSSIA_EVENTS,t0:russiaT0,t1:russiaT1,setTime:russiaSetTime,getMap:()=>russiaMap,zoom:6,duration:24,fracToTime:russiaFracToTime,timeToFrac:russiaTimeToFrac,syncPlaying:v=>{russiaPlaying=v;}});
+  }
+  russiaStop(); $('russiaScrub').value=0; russiaSetTime(0);
+  const russiaView=()=>{ russiaMap.invalidateSize();
+    const bar=$('russiaTimeline').getBoundingClientRect().height||0;
+    russiaMap.fitBounds([[42.5,27.5],[61.5,62]],{animate:false,paddingTopLeft:[10,10],paddingBottomRight:[10,bar+16]}); };
+  russiaView(); setTimeout(russiaView,80); setTimeout(russiaView,450);
+  setTimeout(()=>{ if(russiaMapOpen && !russiaPlaying) russiaTogglePlay(); },500);
+  wakeUI();
+}
+function closeRussiaMap(){
+  if(!russiaMapOpen) return;
+  russiaStop(); russiaMapOpen=false; $('russiaMapWrap').hidden=true; syncDetailMapHint();
+  altitude=1.85; globe.pointOfView({lat:60,lng:90,altitude:1.85},0); wakeUI();
+}
+function maybeRussiaMap(){
+  if(focusId==='russia' && !customFocus && altitude<0.62) openRussiaMap();
+  else if(russiaMapOpen && focusId!=='russia') closeRussiaMap();
+}
+
 /* History branch (Bo, 29 Dec 2026): By country (countries only, then
    latest timeline + events newest->oldest) or Choose an era (era ->
    conflicts in that era). No listing everything at once. */
@@ -1425,7 +1546,8 @@ const HISTORY_COUNTRIES=[
  {id:'israel',name:'Israel',flag:'🇮🇱',events:ISRAEL_EVENTS},
  {id:'cuba',name:'Cuba',flag:'🇨🇺',events:CUBA_EVENTS},
  {id:'sudan',name:'Sudan',flag:'🇸🇩',events:SUDAN_EVENTS},
- {id:'ukraine',name:'Ukraine',flag:'🇺🇦',events:UKRAINE_EVENTS}
+ {id:'ukraine',name:'Ukraine',flag:'🇺🇦',events:UKRAINE_EVENTS},
+ {id:'russia',name:'Russia',flag:'🇷🇺',events:RUSSIA_EVENTS}
 ];
 let historyMode='country', historyCountry=null, historyEra=null;
 const HISTORY_ERAS=[
@@ -1440,7 +1562,8 @@ const HISTORY_CONFLICTS=[
  {country:'iran',name:'Iran — Israel & USA conflict',from:'2024-01-01',to:'2027-12-31'},
  {country:'cuba',name:'US attack on Cuba',from:'2026-01-01',to:'2026-12-31'},
  {country:'sudan',name:'Sudan civil war',from:'2023-01-01',to:'2026-12-31'},
- {country:'ukraine',name:'Russia — Ukraine war',from:'2014-01-01',to:'2026-12-31'}
+ {country:'ukraine',name:'Russia — Ukraine war',from:'2014-01-01',to:'2026-12-31'},
+ {country:'russia',name:'Ukraine attacks inside Russia',from:'2022-01-01',to:'2026-12-31'}
 ];
 function sortedEvents(c){ return [...c.events].sort((a,b)=>b.date.localeCompare(a.date)); }
 function historyEventButton(c,ev,showCountry){
@@ -1517,6 +1640,10 @@ async function openHistoryEvent(id,ev){
     const idx=UKRAINE_SNAPSHOTS.findIndex(s=>s.date===ev.date);
     ukraineSetSnapshot(idx>=0?idx:UKRAINE_SNAPSHOTS.length-1);
     if(ukraineMap) ukraineMap.fitBounds([[44.0,22.0],[52.4,40.3]],{animate:false,padding:[8,8]});
+  }else if(id==='russia'){
+    await openRussiaMap();
+    russiaStop(); russiaSetTime(russiaTimeToFrac(Date.parse(ev.date)));
+    if(russiaMap) russiaMap.setView([ev.lat,ev.lng],Math.max(russiaMap.getZoom(),6));
   }else if(id==='cuba'){
     await openCubaMap();
     if(cubaMap) cubaMap.setView([ev.lat,ev.lng],Math.max(cubaMap.getZoom(),9));
@@ -1593,6 +1720,7 @@ function setFocus(id, move = true){
   if(id!=='israel' && israelMapOpen) closeIsraelMap();
   if(id!=='sudan' && sudanMapOpen) closeSudanMap();
   if(id!=='ukraine' && ukraineMapOpen) closeUkraineMap();
+  if(id!=='russia' && russiaMapOpen) closeRussiaMap();
   focusId = id; customFocus = null;
   const sc = SCENARIOS[id];
   $('question').textContent = `Status: ${sc.name}`;
@@ -1703,7 +1831,7 @@ async function init(){
   $('globe').addEventListener('pointerdown', () => { controls.autoRotate = false; wakeUI(); }, { passive:true });
   globe.onZoom(pov => {
     altitude = pov.altitude;
-    updateAttackMarker(); maybeCubaMap(); maybeIraqMap(); maybeIranMap(); maybeIsraelMap(); maybeSudanMap(); maybeUkraineMap();
+    updateAttackMarker(); maybeCubaMap(); maybeIraqMap(); maybeIranMap(); maybeIsraelMap(); maybeSudanMap(); maybeUkraineMap(); maybeRussiaMap();
     /* Badges shrink gracefully on zoom but stay readable. */
     const s = Math.max(0.68, Math.min(1.15, 0.55 + altitude * 0.3));
     document.documentElement.style.setProperty('--badge-scale', s.toFixed(2));
@@ -1732,6 +1860,7 @@ async function init(){
       else if(hit && hit[0]==='israel') openIsraelMap();
       else if(hit && hit[0]==='sudan') openSudanMap();
       else if(hit && hit[0]==='ukraine') openUkraineMap();
+      else if(hit && hit[0]==='russia') openRussiaMap();
       else {
         const c = centerOf(f);
         if(c){ altitude = 0.55; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:0.55}, 600); }
@@ -1747,6 +1876,7 @@ async function init(){
     else if(focusId==='israel' && !customFocus){ e.preventDefault(); openIsraelMap(); }
     else if(focusId==='sudan' && !customFocus){ e.preventDefault(); openSudanMap(); }
     else if(focusId==='ukraine' && !customFocus){ e.preventDefault(); openUkraineMap(); }
+    else if(focusId==='russia' && !customFocus){ e.preventDefault(); openRussiaMap(); }
   });
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
@@ -1783,6 +1913,7 @@ async function init(){
   $('israelMapClose').onclick = () => closeIsraelMap();
   $('sudanMapClose').onclick = () => closeSudanMap();
   $('ukraineMapClose').onclick = () => closeUkraineMap();
+  $('russiaMapClose').onclick = () => closeRussiaMap();
   $('hideBtn').onclick = e => { e.stopPropagation(); document.body.classList.add('ui-hidden'); };
   document.querySelectorAll('[data-focus]').forEach(b =>
     b.onclick = () => { setFocus(b.dataset.focus); wakeUI(); });
@@ -1795,7 +1926,8 @@ async function init(){
    it back. Applies to every detailed map. */
 const DETAIL_BARS=[['cubaMapWrap','cubaMapBar',null],['iraqMapWrap','iraqTimeline','iraqTlHead'],
  ['iranMapWrap','iranTimeline','iranTlHead'],['israelMapWrap','israelTimeline','israelTlHead'],
- ['sudanMapWrap','sudanTimeline','sudanTlHead'],['ukraineMapWrap','ukraineTimeline','ukraineTlHead']];
+ ['sudanMapWrap','sudanTimeline','sudanTlHead'],['ukraineMapWrap','ukraineTimeline','ukraineTlHead'],
+ ['russiaMapWrap','russiaTimeline','russiaTlHead']];
 function resetTimelineBars(){
   for(const [wrapId,barId] of DETAIL_BARS){
     const bar=$(barId), wrap=$(wrapId); if(!bar||!wrap) continue;

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GEORBIT — Orbital Influence Scanner</title>
-<link rel="stylesheet" href="style.css?v=20270102-ukraine-approved-v24">
-<script defer src="vendor/globe.gl.min.js?v=20270102-ukraine-approved-v24"></script>
-<script defer src="vendor/topojson-client.min.js?v=20270102-ukraine-approved-v24"></script>
-<script defer src="engine.js?v=20270102-ukraine-approved-v24"></script>
+<link rel="stylesheet" href="style.css?v=20270102-russia-test-v25">
+<script defer src="vendor/globe.gl.min.js?v=20270102-russia-test-v25"></script>
+<script defer src="vendor/topojson-client.min.js?v=20270102-russia-test-v25"></script>
+<script defer src="engine.js?v=20270102-russia-test-v25"></script>
 </head>
 <body>
 <div id="globe" aria-label="Interactive globe"></div>
@@ -66,6 +66,16 @@
       <button id="ukraineNext" class="tlStep" type="button" aria-label="Next snapshot">⏭</button><span id="ukraineDate"></span></div>
     <p id="ukraineClaim"></p>
     <p id="ukraineSource"></p>
+  </div>
+</section>
+<section id="russiaMapWrap" hidden aria-label="Russia timeline map">
+  <div id="russiaMap"></div>
+  <div id="russiaTimeline" class="glass">
+    <div id="russiaTlHead"><strong>🇷🇺 RUSSIA — Ukraine attacks timeline</strong><span id="russiaEventLabel"></span><button id="russiaMapClose" type="button">← Back to globe</button></div>
+    <div id="russiaLegend"><span>🔥 refineries &amp; energy</span><span>✈ air bases</span><span>🌊 sea drones &amp; ships</span><span>City-level points · claims noted in each event</span></div>
+    <div id="russiaTlControls"><button id="russiaPrev" class="tlStep" type="button" aria-label="Previous event">⏮</button><button id="russiaPlay" type="button" aria-label="Play timeline">▶</button><button id="russiaNext" class="tlStep" type="button" aria-label="Next event">⏭</button>
+      <div id="russiaTrack"><input id="russiaScrub" type="range" min="0" max="10000" value="0" aria-label="Timeline"><div id="russiaTicks"></div></div>
+      <span id="russiaDate"></span></div>
   </div>
 </section>
 <header id="hudTop" class="glass ui">
