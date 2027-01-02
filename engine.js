@@ -374,7 +374,7 @@ const NATO_COUNTRIES = new Set(['Albania','Belgium','Bulgaria','Canada','Croatia
 const $ = id => document.getElementById(id);
 let globe, countries = [], focusId = 'iran' /* Iran is the latest news: front-page default focus (Bo, 2 Jan 2027) */, customFocus = null, tabId = 'total';
 let altitude = 1.35, idleTimer = null, currentArcs = [], currentFlowPaths = [], zoomTimer = null;
-let attackEl = null, attackClose = null; /* Cuba marker zoom state */
+let attackEls = [], attackClose = null; /* globe attack-marker zoom state */
 let cubaMap = null, cubaMapLoading = null, cubaMapOpen = false;
 let iraqMap = null, iraqMapOpen = false, iraqMarkers = [], iraqTimer = null, iraqPlaying = false;
 let iranMap = null, iranMapOpen = false, iranMarkers = [], iranTimer = null, iranPlaying = false, iranSeaMarker = null;
@@ -632,15 +632,48 @@ function renderArcs(){
 }
 
 
+/* Big-event markers on the globe itself (Bo, 2 Jan 2027): like Cuba's
+   Port of Havana marker, every notably large event gets an explosion
+   sign with a plain label, date and source link on the globe. Iran gets
+   the latest US/Israel attack on Tehran plus the Fordow biggest-bombs
+   attack; Fordow's label sits below its point so the two never overlap. */
+const GLOBE_ATTACK_MARKERS = {
+  cuba: [{
+    lat:23.11, lng:-82.37,
+    title:'US attack — Port of Havana',
+    meta:'28 Dec 2026 · source Reuters ↗',
+    href:'https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/',
+    sourceTitle:'Source: Reuters, 28 Dec 2026'
+  }],
+  iran: [
+    {
+      lat:35.69, lng:51.39,
+      title:'US/Israel attack — Tehran',
+      meta:'2 Jan 2027 · source USA TODAY ↗',
+      href:'https://www.usatoday.com/story/news/world/2027/01/01/us-attacks-iran-war-updates--live/93429976007/',
+      sourceTitle:'Source: USA TODAY, 2 Jan 2027'
+    },
+    {
+      lat:34.88, lng:50.99, placement:'below',
+      title:'US biggest bombs — Fordow',
+      meta:'22 Jun 2025 · source USNI ↗',
+      href:'https://news.usni.org/2025/06/21/u-s-strikes-3-iranian-nuclear-sites-using-b-2s-sub-launched-tomahawks',
+      sourceTitle:'Source: USNI News, 22 Jun 2025'
+    }
+  ]
+};
 function updateAttackMarker(){
-  if(!attackEl) return;
+  if(!attackEls.length) return;
   const close = altitude < 0.9;
   if(close === attackClose) return;
   attackClose = close;
-  const label = `<span>US attack — Port of Havana<br><small>28 Dec 2026 · source Reuters ↗</small></span>`;
-  attackEl.innerHTML = close
-    ? `<a class="attackMarker close" href="https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/" target="_blank" rel="noopener noreferrer" title="Source: Reuters, 28 Dec 2026"><span class="attackPlane" aria-hidden="true">✈</span><span class="attackRow"><span class="attackExplosion">💥</span>${label}</span></a>`
-    : `<a class="attackMarker" href="https://www.reuters.com/world/americas/us-strikes-cuba-what-we-know-so-far-2026-12-28/" target="_blank" rel="noopener noreferrer" title="Source: Reuters, 28 Dec 2026"><span class="attackExplosion">💥</span>${label}</a>`;
+  for(const {el, marker} of attackEls){
+    const label = `<span>${marker.title}<br><small>${marker.meta}</small></span>`;
+    const cls = `attackMarker${close ? ' close' : ''}${marker.placement === 'below' ? ' below' : ''}`;
+    el.innerHTML = close
+      ? `<a class="${cls}" href="${marker.href}" target="_blank" rel="noopener noreferrer" title="${marker.sourceTitle}"><span class="attackPlane" aria-hidden="true">✈</span><span class="attackRow"><span class="attackExplosion">💥</span>${label}</span></a>`
+      : `<a class="${cls}" href="${marker.href}" target="_blank" rel="noopener noreferrer" title="${marker.sourceTitle}"><span class="attackExplosion">💥</span>${label}</a>`;
+  }
 }
 
 /* Cuba zoom hologram map (Bo, 29 Dec 2026): detailed cities/roads/rail
@@ -1402,8 +1435,9 @@ function renderBadges(){
     if(Math.abs(c.lat) > 78) return null;
     return { lat:c.lat, lng:c.lng, code, kind:'small' };
   }).filter(Boolean);
-  attackEl = null; attackClose = null;
-  const attack = (focusId==='cuba' && !customFocus) ? [{lat:23.11,lng:-82.37,kind:'attack'}] : [];
+  attackEls = []; attackClose = null;
+  const attack = (!customFocus ? (GLOBE_ATTACK_MARKERS[focusId] || []) : [])
+    .map(marker => ({ lat:marker.lat, lng:marker.lng, kind:'attack', marker }));
   globe.htmlElementsData([...small, ...badges, ...attack])
     .htmlLat(d => d.lat).htmlLng(d => d.lng)
     .htmlAltitude(0.045)
@@ -1412,10 +1446,10 @@ function renderBadges(){
       if(d.kind === 'small'){
         el.innerHTML = `<img class="smallFlag" src="https://flagcdn.com/w40/${d.code}.png" alt="">`;
       } else if(d.kind === 'attack'){
-        /* Past event, not ongoing (Bo, 29 Dec 2026): default globe view
-           shows only explosion sign, no plane. Zoomed close to Cuba, a
-           static plane sits above the fire. No flying loop, no ribbons. */
-        attackEl = el; attackClose = null; updateAttackMarker();
+        /* Big event on the globe (Bo, 29 Dec 2026 / 2 Jan 2027): default
+           view shows only explosion sign, no plane. Zoomed close, a static
+           plane sits above the explosion. No flying loop, no ribbons. */
+        attackEls.push({ el, marker:d.marker }); attackClose = null; updateAttackMarker();
       } else {
         const a = ACTORS[d.id];
         el.innerHTML = `<div class="flagBadge${d.main?' main':''}"><img src="${a.flag}" alt="${a.name} flag"><span>${a.name} ${d.pct}%</span></div>`;
