@@ -474,3 +474,21 @@ body.detail-map-open #historyMenu{display:none !important}
   border-radius:999px;padding:5px 16px;color:#fff7cc;font:900 17px ui-monospace,monospace;
   letter-spacing:2px;white-space:nowrap;box-shadow:0 0 20px rgba(255,215,0,.6)}
 @media(max-width:760px){.focusCountryLabel span{font-size:14px}.regionLabel span{font-size:11px}}
+
+/* Cuba pattern v12: descriptions always visible on every detailed map.
+   No marker is ever display:none; future events dimmed, tag stays. */
+.leaflet-marker-icon{visibility:visible !important}
+.iraqEventIcon,.iranEventIcon,.israelEventIcon,.sudanEventIcon,.ukraineEventIcon,
+.regionLabel,.hormuzLabel,.usaSeaLabel,.focusCountryLabel,.rsfZoneLabel,.safZoneLabel{
+  visibility:visible !important}
+.iraqEventIcon.future,.iranEventIcon.future,.israelEventIcon.future,
+.sudanEventIcon.future,.ukraineEventIcon.future{opacity:.38}
+.iraqEventIcon.future .tag,.iranEventIcon.future .tag,.israelEventIcon.future .tag,
+.sudanEventIcon.future .tag,.ukraineEventIcon.future .tag{
+  display:inline-block !important;font-size:10.5px;padding:2px 6px}
+.iraqEventIcon.current,.iranEventIcon.current,.israelEventIcon.current,
+.sudanEventIcon.current,.ukraineEventIcon.current{opacity:1}
+.iraqEventIcon.current .tag,.iranEventIcon.current .tag,.israelEventIcon.current .tag,
+.sudanEventIcon.current .tag,.ukraineEventIcon.current .tag{
+  display:inline-block !important;font-size:13px;padding:5px 10px}
+.usaSeaLabel.future{opacity:.45}

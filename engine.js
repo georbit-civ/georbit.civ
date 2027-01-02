@@ -667,10 +667,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-detail-maps-v11';
+    css.href='vendor/leaflet.css?v=20270102-cuba-pattern-v12';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-detail-maps-v11';
+    js.src='vendor/leaflet.js?v=20270102-cuba-pattern-v12';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -766,7 +766,7 @@ function iraqSetTime(frac){
     if(on) current=e;
     if(iraqMarkers[i]){
       const el=iraqMarkers[i].getElement();
-      if(el){ el.style.display=on?'':'none'; el.classList.toggle('old', on && e!==current); }
+      if(el){ el.style.display=''; el.classList.toggle('old', on && e!==current); el.classList.toggle('future', !on); el.classList.toggle('current', on && e===current); }
     }
   });
   const d=new Date(t);
@@ -807,7 +807,7 @@ async function openIraqMap(){
       iraqTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;iraqStop();} iraqSetTime(frac); },50);
     };
   }
-  detailView(iraqMap,[[29.0,38.8],[37.4,48.8]],'iraqTimeline');
+  $('iraqScrub').value=1000; detailView(iraqMap,[[29.0,38.8],[37.4,48.8]],'iraqTimeline');
   iraqSetTime($('iraqScrub').value/1000);
   setTimeout(()=>iraqMap.invalidateSize(),60);
   wakeUI();
@@ -862,7 +862,7 @@ function iranSetTime(frac){
     if(on) current=ev;
     if(iranMarkers[i]){
       const el=iranMarkers[i].getElement();
-      if(el){ el.style.display=on?'':'none'; el.classList.toggle('old', on && ev!==current); }
+      if(el){ el.style.display=''; el.classList.toggle('old', on && ev!==current); el.classList.toggle('future', !on); el.classList.toggle('current', on && ev===current); }
     }
   });
   const d=new Date(t);
@@ -871,7 +871,7 @@ function iranSetTime(frac){
     ? `${current.icon} <b>${current.city}</b> · ${current.date} — ${current.label} · <a href="${current.src}" target="_blank" rel="noopener noreferrer">${current.srcName} ↗</a>`
     : 'Press play — the story starts in 2024.';
   $('iranScrub').value=Math.round(frac*1000);
-  if(iranSeaMarker){ const el=iranSeaMarker.getElement(); if(el) el.style.display = t>=Date.parse('2025-06-22') ? '' : 'none'; }
+  if(iranSeaMarker){ const el=iranSeaMarker.getElement(); if(el){ el.style.display=''; el.classList.toggle('future', t<Date.parse('2025-06-22')); } }
 }
 function iranStop(){ iranPlaying=false; clearInterval(iranTimer); const b=$('iranPlay'); if(b)b.textContent='▶'; }
 async function openIranMap(){
@@ -920,7 +920,7 @@ async function openIranMap(){
       iranTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;iranStop();} iranSetTime(frac); },50);
     };
   }
-  detailView(iranMap,[[21.5,33.5],[40.0,63.8]],'iranTimeline');
+  $('iranScrub').value=1000; detailView(iranMap,[[21.5,33.5],[40.0,63.8]],'iranTimeline');
   iranSetTime($('iranScrub').value/1000);
   setTimeout(()=>iranMap.invalidateSize(),60);
   wakeUI();
@@ -967,7 +967,7 @@ function israelSetTime(frac){
     if(on) current=ev;
     if(israelMarkers[i]){
       const el=israelMarkers[i].getElement();
-      if(el){ el.style.display=on?'':'none'; el.classList.toggle('old', on && ev!==current); }
+      if(el){ el.style.display=''; el.classList.toggle('old', on && ev!==current); el.classList.toggle('future', !on); el.classList.toggle('current', on && ev===current); }
     }
   });
   const d=new Date(t);
@@ -1008,7 +1008,7 @@ async function openIsraelMap(){
       israelTimer=setInterval(()=>{ frac+=0.0022; if(frac>=1){frac=1;israelStop();} israelSetTime(frac); },50);
     };
   }
-  detailView(israelMap,[[29.5,34.0],[34.6,36.6]],'israelTimeline');
+  $('israelScrub').value=1000; detailView(israelMap,[[29.5,34.0],[34.6,36.6]],'israelTimeline');
   israelSetTime($('israelScrub').value/1000);
   setTimeout(()=>israelMap.invalidateSize(),60);
   wakeUI();
@@ -1056,7 +1056,7 @@ function sudanSetTime(frac){
     const on=Date.parse(ev.date)<=t;
     if(on) current=ev;
     if(sudanMarkers[i]){ const el=sudanMarkers[i].getElement();
-      if(el){ el.style.display=on?'':'none'; el.classList.toggle('old', on && ev!==current); } }
+      if(el){ el.style.display=''; el.classList.toggle('old', on && ev!==current); el.classList.toggle('future', !on); el.classList.toggle('current', on && ev===current); } }
   });
   /* Occupation colour phases */
   const phase = (name,style)=>{ const l=sudanControlLayers[name]; if(l) l.setStyle(style); };
@@ -1117,6 +1117,7 @@ async function openSudanMap(){
     [['🔴 RSF',13.6,24.8,'rsfZoneLabel'],['🔵 ARMY',16.8,35.8,'safZoneLabel']].forEach(([label,lat,lng,cls])=>{
       L.marker([lat,lng],{interactive:false,zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[180,40],iconAnchor:[90,20],html:`<span>${label}</span>`})}).addTo(sudanMap);
     });
+    focusLabel(sudanMap,'🇸🇩 SUDAN',15.5,30.0);
     sudanMarkers=SUDAN_EVENTS.map(ev=>{
       const icon=L.divIcon({className:'sudanEventIcon',iconSize:[170,84],iconAnchor:[85,72],
         html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
@@ -1182,7 +1183,7 @@ function ukraineSetTime(frac){
     const on=Date.parse(ev.date)<=t;
     if(on) current=ev;
     if(ukraineMarkers[i]){ const el=ukraineMarkers[i].getElement();
-      if(el){ el.style.display=on?'':'none'; el.classList.toggle('old', on && ev!==current); } }
+      if(el){ el.style.display=''; el.classList.toggle('old', on && ev!==current); el.classList.toggle('future', !on); el.classList.toggle('current', on && ev===current); } }
   });
   const phase=(name,style)=>{ const l=ukraineControlLayers[name]; if(l){ l.setStyle(style); if(l.bringToFront) l.bringToFront(); } };
   const rus={color:'#ff2222',weight:6,opacity:1,fillColor:'#ff0000',fillOpacity:.55};
@@ -1246,6 +1247,7 @@ async function openUkraineMap(){
     [['🔴 RUSSIA-HELD',48.4,38.6,'rsfZoneLabel'],['🔵 UKRAINE',49.6,27.5,'safZoneLabel']].forEach(([label,lat,lng,cls])=>{
       L.marker([lat,lng],{interactive:false,pane:'ukraineLabelPane',zIndexOffset:900,icon:L.divIcon({className:cls,iconSize:[260,40],iconAnchor:[130,20],html:`<span>${label}</span>`})}).addTo(ukraineMap);
     });
+    focusLabel(ukraineMap,'🇺🇦 UKRAINE',49.0,31.5);
     ukraineMarkers=UKRAINE_EVENTS.map(ev=>{
       const icon=L.divIcon({className:'ukraineEventIcon',iconSize:[170,84],iconAnchor:[85,72],
         html:`<span class="ring"></span><span class="weapon">${ev.icon}</span><span class="boom">💥</span><span class="tag">${ev.city} · ${ev.date}</span>`});
@@ -1537,7 +1539,7 @@ function wakeUI(){
 
 function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-detail-maps-v11&r='+Date.now();
+  const bust='?v=20270102-cuba-pattern-v12&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
@@ -1607,7 +1609,7 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-detail-maps-v11',
+  for(const url of ['vendor/countries-110m.json?v=20270102-cuba-pattern-v12',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
     try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }
