@@ -672,10 +672,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-ukraine-flow-v15';
+    css.href='vendor/leaflet.css?v=20270102-globe-load-v16';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-ukraine-flow-v15';
+    js.src='vendor/leaflet.js?v=20270102-globe-load-v16';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -1600,25 +1600,29 @@ function wakeUI(){
   idleTimer = setTimeout(() => { if(!$('menu').hidden || !$('historyMenu').hidden) wakeUI(); else document.body.classList.add('ui-hidden'); }, 6000);
 }
 
-function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
+function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');const to=setTimeout(()=>rej(new Error('timeout '+src)),15000);s.src=src;s.onload=()=>{clearTimeout(to);res();};s.onerror=()=>{clearTimeout(to);rej(new Error('load '+src));};document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-ukraine-flow-v15&r='+Date.now();
+  const bust='?v=20270102-globe-load-v16&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
 }
 async function init(){
-  await ensureLibs();
-  const testCanvas=document.createElement('canvas');
-  const gl=testCanvas.getContext('webgl2')||testCanvas.getContext('webgl');
-  if(!gl) throw new Error('WebGL is off in this browser — enable hardware acceleration in Firefox Settings, or open Georbit in Chrome/Edge.');
-  const lose=gl.getExtension('WEBGL_lose_context'); if(lose) lose.loseContext();
-  globe = Globe({rendererConfig:{antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false}})($('globe'))
-    .backgroundColor('rgba(0,0,0,0)')
-    .showAtmosphere(true).atmosphereColor('#00c8ff').atmosphereAltitude(0.16)
-    .globeImageUrl(null); /* no CDN texture: Firefox/VPN blocked it, polygons carry the globe */
+  renderTabs(); /* HUD alive even while globe/data load (Bo, 2 Jan 2027) */
+  const watchdog=setTimeout(()=>{ if(!countries.length) $('hint').innerHTML='Globe is taking long to load. <button type="button" onclick="location.reload()">Retry</button>'; },12000);
+  try{ await ensureLibs(); }catch(err){ clearTimeout(watchdog); throw err; }
+  /* No throwaway WebGL test context and no forceContextLoss on pagehide:
+     both poisoned refresh/bfcache restore into a black globe (Bo, 2 Jan 2027). */
+  try{
+    globe = Globe({rendererConfig:{antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false}})($('globe'))
+      .width(window.innerWidth).height(window.innerHeight)
+      .backgroundColor('rgba(0,0,0,0)')
+      .showAtmosphere(true).atmosphereColor('#00c8ff').atmosphereAltitude(0.16)
+      .globeImageUrl(null); /* no CDN texture: Firefox/VPN blocked it, polygons carry the globe */
+  }catch(err){ clearTimeout(watchdog); throw new Error('WebGL is off in this browser — enable hardware acceleration in Firefox Settings, or open Georbit in Chrome/Edge. ('+(err&&err.message?err.message:err)+')'); }
   try{ globe.renderer().setPixelRatio(1); }catch(_){}
-  window.addEventListener('pagehide',()=>{ try{ globe.renderer().dispose(); globe.renderer().forceContextLoss(); }catch(_){} },{once:true});
+  try{ globe.renderer().domElement.addEventListener('webglcontextlost',e=>{ e.preventDefault(); $('hint').innerHTML='Globe graphics context was lost. <button type="button" onclick="location.reload()">Retry</button>'; }); }catch(_){}
+  window.addEventListener('pageshow',e=>{ if(e.persisted) location.reload(); });
   const controls = globe.controls();
   controls.autoRotate = true; controls.autoRotateSpeed = 0.32;
   $('globe').addEventListener('pointerdown', () => { controls.autoRotate = false; wakeUI(); }, { passive:true });
@@ -1672,13 +1676,13 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-ukraine-flow-v15',
+  for(const url of ['vendor/countries-110m.json?v=20270102-globe-load-v16',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
-    try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }
+    try{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),10000); const res = await fetch(url,{cache:'no-store',signal:ctl.signal}); clearTimeout(to); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }
     catch(err){ lastErr = err; }
   }
-  if(!topo) throw lastErr || new Error('countries data unavailable');
+  if(!topo){ clearTimeout(watchdog); throw lastErr || new Error('countries data unavailable'); }
   const feature = (window.topojson && window.topojson.feature)
     || (await import('https://cdn.jsdelivr.net/npm/topojson-client@3/+esm')).feature;
   countries = feature(topo, topo.objects.countries).features
@@ -1694,6 +1698,7 @@ async function init(){
   $('historyByCountry').onclick = () => { historyMode='country'; renderHistory(); wakeUI(); };
   $('historyByEra').onclick = () => { historyMode='era'; historyEra=null; renderHistory(); wakeUI(); };
   $('menuSearch').addEventListener('input', e => { renderMenu(e.target.value); wakeUI(); });
+  clearTimeout(watchdog);
   setFocus('iran'); /* latest news opens the page: Iran, 2 Jan 2027 */
   wakeUI();
   ['mousemove','touchstart','click'].forEach(ev =>
