@@ -651,10 +651,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-firefox-v3';
+    css.href='vendor/leaflet.css?v=20270102-firefox-v4';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-firefox-v3';
+    js.src='vendor/leaflet.js?v=20270102-firefox-v4';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -1039,7 +1039,15 @@ function sudanTogglePlay(){
   if(sudanPlaying){ sudanStop(); return; }
   sudanPlaying=true; $('sudanPlay').textContent='⏸';
   let frac=$('sudanScrub').value/1000; if(frac>=0.999) frac=0;
-  sudanTimer=setInterval(()=>{ frac+=0.0045; if(frac>=1){frac=1;sudanStop();} sudanSetTime(frac); },50);
+  let last=performance.now(), holdUntil=0;
+  clearInterval(sudanTimer);
+  sudanTimer=setInterval(()=>{
+    const now=performance.now(), dt=(now-last)/1000; last=now;
+    if(now<holdUntil) return;
+    frac+=dt/16; /* full story in 16s, timestamp-based so Firefox throttling cannot stall it */
+    if(frac>=1){ frac=1; sudanSetTime(1); holdUntil=now+1800; frac=0; return; } /* hold end, then loop */
+    sudanSetTime(frac);
+  },50);
 }
 function sudanStop(){ sudanPlaying=false; clearInterval(sudanTimer); const b=$('sudanPlay'); if(b)b.textContent='▶'; }
 async function openSudanMap(){
@@ -1355,7 +1363,7 @@ function wakeUI(){
 
 function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
 async function ensureLibs(){
-  const bust='?v=20270102-firefox-v3&r='+Date.now();
+  const bust='?v=20270102-firefox-v4&r='+Date.now();
   if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
   if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
   if(!window.Globe) throw new Error('Globe library missing');
@@ -1417,7 +1425,7 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-firefox-v3',
+  for(const url of ['vendor/countries-110m.json?v=20270102-firefox-v4',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
     try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }
