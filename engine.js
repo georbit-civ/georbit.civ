@@ -372,7 +372,7 @@ const EU_COUNTRIES = new Set(['Austria','Belgium','Bulgaria','Croatia','Cyprus',
 const NATO_COUNTRIES = new Set(['Albania','Belgium','Bulgaria','Canada','Croatia','Czechia','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Iceland','Italy','Latvia','Lithuania','Luxembourg','Montenegro','Netherlands','North Macedonia','Macedonia','Norway','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden','Turkey','United Kingdom','United States of America']);
 
 const $ = id => document.getElementById(id);
-let globe, countries = [], focusId = 'cuba' /* Cuba is the latest news: front-page default focus (Bo, 28 Dec 2026) */, customFocus = null, tabId = 'total';
+let globe, countries = [], focusId = 'iran' /* Iran is the latest news: front-page default focus (Bo, 2 Jan 2027) */, customFocus = null, tabId = 'total';
 let altitude = 1.35, idleTimer = null, currentArcs = [], currentFlowPaths = [], zoomTimer = null;
 let attackEl = null, attackClose = null; /* Cuba marker zoom state */
 let cubaMap = null, cubaMapLoading = null, cubaMapOpen = false;
@@ -1262,7 +1262,7 @@ function setFocus(id, move = true){
   focusId = id; customFocus = null;
   const sc = SCENARIOS[id];
   $('question').textContent = sc.question;
-  $('hint').textContent = 'Click any country and see who is pressuring it. Double-click Cuba, Iran, Israel or Sudan for the detailed map.';
+  $('hint').textContent = 'Click any country and see who is pressuring it. Double-click a country for the detailed map if available.';
   document.querySelectorAll('[data-focus]').forEach(b =>
     b.classList.toggle('active', b.dataset.focus === id));
   altitude = sc.view.altitude;
