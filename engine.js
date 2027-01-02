@@ -651,10 +651,10 @@ function loadCubaMapLib(){
   if(cubaMapLoading) return cubaMapLoading;
   cubaMapLoading = new Promise((resolve,reject)=>{
     const css=document.createElement('link'); css.rel='stylesheet';
-    css.href='vendor/leaflet.css?v=20270102-local-vendor';
+    css.href='vendor/leaflet.css?v=20270102-firefox-v3';
     document.head.appendChild(css);
     const js=document.createElement('script');
-    js.src='vendor/leaflet.js?v=20270102-local-vendor';
+    js.src='vendor/leaflet.js?v=20270102-firefox-v3';
     js.onload=resolve; js.onerror=reject; document.head.appendChild(js);
   });
   return cubaMapLoading;
@@ -1020,9 +1020,9 @@ function sudanSetTime(frac){
   });
   /* Occupation colour phases */
   const phase = (name,style)=>{ const l=sudanControlLayers[name]; if(l) l.setStyle(style); };
-  const rsf={color:'#ff4040',weight:4,opacity:1,fillColor:'#ff1a1a',fillOpacity:.52};
+  const rsf={color:'#ff4040',weight:4,opacity:1,fillColor:'#ff1a1a',fillOpacity:.68};
   const rsfLight={color:'#ff4040',weight:3,opacity:.95,fillColor:'#ff1a1a',fillOpacity:.30};
-  const saf={color:'#00f0ff',weight:4,opacity:1,fillColor:'#00cfff',fillOpacity:.42};
+  const saf={color:'#00f0ff',weight:4,opacity:1,fillColor:'#00cfff',fillOpacity:.58};
   const none={color:'#ff2d2d',weight:0,fillOpacity:0};
   phase('khartoum', t<Date.parse('2025-03-25') ? rsf : saf);
   phase('darfur', t<Date.parse('2023-11-04') ? rsfLight : rsf);
@@ -1050,9 +1050,11 @@ async function openSudanMap(){
   $('sudanMapWrap').hidden=false; syncDetailMapHint();
   if(!sudanMap){
     const bounds=L.latLngBounds([8.0,20.0],[23.5,40.0]); /* Sudan fills the frame, neighbors at edges */
-    sudanMap=L.map('sudanMap',{zoomControl:true,zoomSnap:.25,minZoom:5,maxZoom:15,maxBounds:bounds.pad(0.1),maxBoundsViscosity:0.9,renderer:L.canvas({padding:.5})});
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+    sudanMap=L.map('sudanMap',{zoomControl:true,zoomSnap:.25,minZoom:5,maxZoom:15,maxBounds:bounds.pad(0.1),maxBoundsViscosity:0.9});
+    const sudanTiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(sudanMap);
+    let sudanTileErr=0; sudanTiles.on('tileerror',()=>{ if(++sudanTileErr===3){ sudanMap.removeLayer(sudanTiles);
+      L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(sudanMap); } });
     ['Egypt','Libya','Chad','Central African Republic','S. Sudan','Ethiopia','Eritrea'].forEach(name=>{
       const f=countries.find(x=>countryName(x)===name); if(!f) return;
       L.geoJSON(f,{style:{color:'#7df9ff',weight:2.5,opacity:.95,fillColor:'#00f0ff',fillOpacity:0.05}}).addTo(sudanMap);
@@ -1080,7 +1082,7 @@ async function openSudanMap(){
   }
   /* Every open restarts visibly: Sudan fills frame, timeline from 2023 */
   sudanStop(); $('sudanScrub').value=0; sudanSetTime(0);
-  const sudanView=()=>{ sudanMap.invalidateSize(); sudanMap.setView([15.3,30.0], window.innerWidth<760?5.5:6.5,{animate:false}); };
+  const sudanView=()=>{ sudanMap.invalidateSize(); sudanMap.fitBounds([[9.5,21.5],[22.5,38.8]],{animate:false,padding:[10,10]}); };
   sudanView(); setTimeout(sudanView,80); setTimeout(sudanView,450);
   setTimeout(()=>{ if(sudanMapOpen && !sudanPlaying) sudanTogglePlay(); },500);
   wakeUI();
@@ -1351,11 +1353,19 @@ function wakeUI(){
   idleTimer = setTimeout(() => { if(!$('menu').hidden || !$('historyMenu').hidden) wakeUI(); else document.body.classList.add('ui-hidden'); }, 6000);
 }
 
+function loadScriptOnce(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
+async function ensureLibs(){
+  const bust='?v=20270102-firefox-v3&r='+Date.now();
+  if(!window.Globe) await loadScriptOnce('vendor/globe.gl.min.js'+bust);
+  if(!window.topojson) await loadScriptOnce('vendor/topojson-client.min.js'+bust);
+  if(!window.Globe) throw new Error('Globe library missing');
+}
 async function init(){
+  await ensureLibs();
   globe = Globe()($('globe'))
     .backgroundColor('rgba(0,0,0,0)')
     .showAtmosphere(true).atmosphereColor('#00c8ff').atmosphereAltitude(0.16)
-    .globeImageUrl('//cdn.jsdelivr.net/npm/three-globe/example/img/earth-night.jpg');
+    .globeImageUrl(null); /* no CDN texture: Firefox/VPN blocked it, polygons carry the globe */
   const controls = globe.controls();
   controls.autoRotate = true; controls.autoRotateSpeed = 0.32;
   $('globe').addEventListener('pointerdown', () => { controls.autoRotate = false; wakeUI(); }, { passive:true });
@@ -1407,10 +1417,10 @@ async function init(){
 
   /* Local data first (Firefox/VPN may block jsDelivr), CDN only as fallback. */
   let topo = null, lastErr = null;
-  for(const url of ['vendor/countries-110m.json?v=20270102-local-vendor',
+  for(const url of ['vendor/countries-110m.json?v=20270102-firefox-v3',
                     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
                     'https://unpkg.com/world-atlas@2/countries-110m.json']){
-    try{ const res = await fetch(url); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }
+    try{ const res = await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(url+' '+res.status); topo = await res.json(); break; }
     catch(err){ lastErr = err; }
   }
   if(!topo) throw lastErr || new Error('countries data unavailable');
@@ -1445,4 +1455,4 @@ async function init(){
     globe.width(window.innerWidth).height(window.innerHeight);
   });
 }
-init().catch(err => { $('question').textContent = 'Globe failed to load — check connection.'; console.error(err); });
+init().catch(err => { $('question').textContent = 'Globe failed to load — '+(err&&err.message?err.message:err); console.error(err); });

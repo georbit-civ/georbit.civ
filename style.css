@@ -311,10 +311,10 @@ body.detail-map-open #historyMenu{display:none !important}
 #sudanMapWrap{position:fixed;inset:0;z-index:5;background:#010308}
 #sudanMapWrap[hidden]{display:none}
 #sudanMap{position:absolute;inset:0;background:#07304a}
-#sudanMap .leaflet-tile{filter:invert(1) hue-rotate(180deg) saturate(1.15) brightness(1.32) contrast(1.02)}
+#sudanMap .leaflet-tile{filter:invert(1) hue-rotate(180deg) saturate(.9) brightness(1.55) contrast(1.05)}
 #sudanMap .leaflet-overlay-pane{z-index:650}
 #sudanMap .leaflet-marker-pane{z-index:700}
-#sudanMap canvas.leaflet-zoom-animated{filter:drop-shadow(0 0 6px rgba(255,45,45,.45))}
+
 .rsfZoneLabel,.safZoneLabel{background:transparent;border:none;text-align:center;pointer-events:none}
 .rsfZoneLabel span,.safZoneLabel span{display:inline-block;padding:6px 16px;border-radius:999px;color:#fff;font:900 20px ui-monospace,monospace;letter-spacing:2px;white-space:nowrap}
 .rsfZoneLabel span{background:rgba(120,0,0,.88);border:3px solid #ff4040;box-shadow:0 0 24px rgba(255,45,45,.9)}
