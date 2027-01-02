@@ -194,8 +194,8 @@ const SCENARIOS = {
   },
   ukraine: { name:"Ukraine", country:"Ukraine", capital:[50.45, 30.52], view:{lat:49,lng:32,altitude:1.45}, flag:'ua', highlight:true, question:'Who is pressuring Ukraine?', values:{ total:{"Russia": 78, "EU": 12, "USA": 10}, military:{"Russia": 88, "NorthKorea": 7, "Belarus": 5}, economy:{"Russia": 45, "EU": 35, "USA": 20}, diplomacy:{"Russia": 55, "USA": 25, "EU": 20} } },
   taiwan: { name:"Taiwan", country:"Taiwan", capital:[25.03, 121.56], view:{lat:24,lng:121,altitude:1.25}, flag:'tw', highlight:true, question:'Who is pressuring Taiwan?', values:{ total:{"China": 72, "USA": 20, "Japan": 8}, military:{"China": 85, "USA": 15}, economy:{"China": 45, "USA": 35, "Japan": 10, "EU": 10}, diplomacy:{"China": 60, "USA": 30, "Japan": 10} } },
-  iran: { name:"Iran", country:"Iran", capital:[35.69, 51.39], view:{lat:32,lng:53,altitude:1.45}, flag:'ir', highlight:true, question:'Who is pressuring Iran?', values:{ total:{"USA": 55, "Israel": 30, "EU": 15}, military:{"Israel": 55, "USA": 45}, economy:{"USA": 65, "China": 20, "EU": 15}, diplomacy:{"USA": 50, "EU": 20, "Israel": 20, "Russia": 10} } },
-  israel: { name:"Israel", country:"Israel", capital:[31.77, 35.21], view:{lat:31.5,lng:35,altitude:1.15}, flag:'il', highlight:true, question:'Who is pressuring Israel?', values:{ total:{"Iran": 35, "USA": 35, "Palestine": 20, "Lebanon": 10}, military:{"Iran": 45, "Palestine": 30, "Lebanon": 25}, economy:{"USA": 60, "EU": 25, "China": 15}, diplomacy:{"USA": 55, "EU": 25, "Iran": 20} } },
+  iran: { name:"Iran", country:"Iran", capital:[35.69, 51.39], view:{lat:32,lng:53,altitude:1.45}, flag:'ir', highlight:true, question:'Who is pressuring Iran?', values:{ total:{"USA": 60, "Israel": 32, "EU": 8}, military:{"Israel": 52, "USA": 48}, economy:{"USA": 70, "China": 18, "EU": 12}, diplomacy:{"USA": 55, "Israel": 25, "EU": 12, "Russia": 8} } },
+  israel: { name:"Israel", country:"Israel", capital:[31.77, 35.21], view:{lat:31.5,lng:35,altitude:1.15}, flag:'il', highlight:true, question:'Who is pressuring Israel?', values:{ total:{"Iran": 40, "USA": 32, "Palestine": 18, "Lebanon": 10}, military:{"Iran": 52, "Palestine": 28, "Lebanon": 20}, economy:{"USA": 60, "EU": 25, "China": 15}, diplomacy:{"USA": 50, "EU": 25, "Iran": 25} } },
   palestine: { name:"Palestine", country:"Palestine", capital:[31.9, 35.2], view:{lat:31.7,lng:35.1,altitude:1.05}, flag:'ps', highlight:true, question:'Who is pressuring Palestine?', values:{ total:{"Israel": 85, "USA": 10, "Egypt": 5}, military:{"Israel": 95, "Egypt": 5}, economy:{"Israel": 70, "USA": 15, "EU": 15}, diplomacy:{"Israel": 60, "USA": 25, "Egypt": 15} } },
   venezuela: { name:"Venezuela", country:"Venezuela", capital:[10.48, -66.9], view:{lat:8,lng:-66,altitude:1.35}, flag:'ve', highlight:true, question:'Who is pressuring Venezuela?', values:{ total:{"USA": 70, "China": 15, "Russia": 10, "Colombia": 5}, military:{"USA": 85, "Russia": 10, "China": 5}, economy:{"USA": 60, "China": 25, "Russia": 15}, diplomacy:{"USA": 55, "China": 20, "Russia": 15, "Colombia": 10} } },
   sudan: { name:"Sudan", country:"Sudan", capital:[15.5, 32.56], view:{lat:15,lng:30,altitude:1.45}, flag:'sd', highlight:true, question:'Who is pressuring Sudan?', values:{ total:{"UAE": 35, "Ethiopia": 25, "Egypt": 20, "Russia": 10, "Chad": 10}, military:{"UAE": 40, "Ethiopia": 25, "Egypt": 20, "Russia": 15}, economy:{"UAE": 45, "Egypt": 25, "China": 20, "Russia": 10}, diplomacy:{"Egypt": 35, "UAE": 30, "Ethiopia": 20, "USA": 15} } },
@@ -791,6 +791,7 @@ const IRAN_SRC_TIMELINE='https://www.jewsnews.co.il/explainers/iran-israel-timel
 const IRAN_SRC_ISW='https://understandingwar.org/research/middle-east/iran-update-special-report-june-22-2025-morning-edition/';
 const IRAN_SRC_REUTERS_2026='https://www.reuters.com/world/middle-east/trump-says-nobody-knows-who-is-running-iran-2026-10-06/';
 const IRAN_SRC_QESHM='https://www.reuters.com/world/middle-east/us-struck-irans-qeshm-island-wall-street-journal-reports-2026-11-03/';
+const IRAN_SRC_USATODAY_2027='https://www.usatoday.com/story/news/world/2027/01/01/us-attacks-iran-war-updates--live/93429976007/';
 const IRAN_SRC_HORMUZ='https://www.reuters.com/world/middle-east/tanker-attacked-off-iraq-another-hormuz-ukmto-says-2026-12-29/';
 const IRAN_EVENTS=[
  {date:'2024-04-13',lat:32.08,lng:34.78,icon:'🚀',city:'Tel Aviv',label:'Iran first direct attack on Israel — 300+ drones and missiles',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
@@ -809,7 +810,10 @@ const IRAN_EVENTS=[
  {date:'2025-06-24',lat:35.69,lng:51.39,icon:'💥',city:'Tehran',label:'Ceasefire ends the 12-day war',src:IRAN_SRC_TIMELINE,srcName:'Timeline'},
  {date:'2026-02-28',lat:35.69,lng:51.39,icon:'✈',city:'Tehran',label:'US-Israel war on Iran begins — Khamenei killed',src:IRAN_SRC_REUTERS_2026,srcName:'Reuters'},
  {date:'2026-11-02',lat:26.96,lng:56.27,icon:'✈',city:'Qeshm Island',label:'US limited defensive attack on Qeshm Island',src:IRAN_SRC_QESHM,srcName:'Reuters'},
- {date:'2026-12-28',lat:26.20,lng:56.25,icon:'💥',city:'Strait of Hormuz',label:'Tanker attacked in Strait of Hormuz off Khasab',src:IRAN_SRC_HORMUZ,srcName:'Reuters'}
+ {date:'2026-12-28',lat:26.20,lng:56.25,icon:'💥',city:'Strait of Hormuz',label:'Tanker attacked in Strait of Hormuz off Khasab',src:IRAN_SRC_HORMUZ,srcName:'Reuters'},
+ {date:'2027-01-02',lat:35.69,lng:51.39,icon:'✈',city:'Tehran',label:'USA and Israel attack Iran again — explosions in Tehran',src:IRAN_SRC_USATODAY_2027,srcName:'USA TODAY'},
+ {date:'2027-01-02',lat:36.30,lng:59.61,icon:'💥',city:'Mashhad',label:'Explosions reported in Mashhad as attacks resume',src:IRAN_SRC_USATODAY_2027,srcName:'USA TODAY'},
+ {date:'2027-01-02',lat:32.08,lng:34.78,icon:'🚀',city:'Tel Aviv',label:'Iran fires missiles back toward Israel',src:IRAN_SRC_USATODAY_2027,srcName:'USA TODAY'}
 ];
 const iranT0=Date.parse(IRAN_EVENTS[0].date), iranT1=Date.parse(IRAN_EVENTS[IRAN_EVENTS.length-1].date);
 function iranSetTime(frac){
@@ -1107,8 +1111,8 @@ const HISTORY_ERAS=[
 const HISTORY_CONFLICTS=[
  {country:'iraq',name:'Iraq War',from:'2003-01-01',to:'2011-12-31'},
  {country:'iraq',name:'War against ISIS in Iraq',from:'2014-01-01',to:'2017-12-31'},
- {country:'israel',name:'Israel — Gaza & Lebanon war',from:'2023-01-01',to:'2026-12-31'},
- {country:'iran',name:'Iran — Israel & USA conflict',from:'2024-01-01',to:'2026-12-31'},
+ {country:'israel',name:'Israel — Gaza & Lebanon war',from:'2023-01-01',to:'2027-12-31'},
+ {country:'iran',name:'Iran — Israel & USA conflict',from:'2024-01-01',to:'2027-12-31'},
  {country:'cuba',name:'US attack on Cuba',from:'2026-01-01',to:'2026-12-31'},
  {country:'sudan',name:'Sudan civil war',from:'2023-01-01',to:'2026-12-31'}
 ];
